@@ -26,3 +26,4 @@
 - Bundle the sidebar's user-requested project-local image through a Vite source import so external deployments do not depend on Lovable's internal asset-serving route.
 - MainHub icons share the HubIcon asset registry so category and shortcut drawings stay consistent while preserving user-provided artwork.
 - Tranche changes in OS analysis are validated by the tested pure helper `src/lib/validacaoTranche.ts` against Prioritário rows and the client's other OSs, and written to `caderno` only after a successful analysis save; keeps the quota rule testable and the save RPC unchanged.
+- Work change history reads the `get_historico_obra` RPC and diffs entries with `src/lib/historicoAlteracoes.ts`, which accepts both legacy full snapshots and compact audit diffs.

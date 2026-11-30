@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAnalistas } from "@/hooks/useAnaliseOs";
 import { useObraOsList } from "@/hooks/useTabelasOperacionais";
 import { dadosValidacaoObra } from "@/lib/validacaoObra";
+import { HistoricoObraButton } from "@/components/HistoricoObraButton";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
   useSalvarValidacaoObra, useTiposQuantitativos,
@@ -194,6 +195,7 @@ export default function ValidacaoObra() {
           <Building2 className="h-5 w-5" />
           <h1 className="text-lg font-semibold">Validação da Obra</h1>
           <span className="font-mono text-sm text-muted-foreground">{obra.num_obra}</span>
+          <HistoricoObraButton idObra={obra.id_obra} />
         </div>
       </header>
 
