@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Leaf, Monitor, Moon, Sun, Waves, Palette, Snowflake, Flower2, Trees } from "lucide-react";
+import { useRef, useState } from "react";
+import { Leaf, Monitor, Moon, Sun, Waves, Palette, Snowflake, Flower2, Trees, ShieldCheck } from "lucide-react";
 import { AppearanceDialog } from "@/components/AppearanceDialog";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,43 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { CHAVE_TEMAS_EXTRAS, ehTemaExtra, registrarClique } from "@/lib/temasExtras";
 
 export function ThemeToggle() {
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const { setTheme, theme, resolvedTheme } = useTheme();
+  const [extras, setExtras] = useState(() => {
+    try { return localStorage.getItem(CHAVE_TEMAS_EXTRAS) === "1"; } catch { return false; }
+  });
+  const cliques = useRef<number[]>([]);
+  const extrasVisiveis = extras || ehTemaExtra(theme);
+
+  const definirExtras = (ativo: boolean) => {
+    setExtras(ativo);
+    try { ativo ? localStorage.setItem(CHAVE_TEMAS_EXTRAS, "1") : localStorage.removeItem(CHAVE_TEMAS_EXTRAS); } catch { /* ignora */ }
+  };
+
+  const cliquePersonalizar = (e: Event) => {
+    const r = registrarClique(cliques.current, Date.now());
+    cliques.current = r.cliques;
+    if (r.desbloqueia && !extrasVisiveis) {
+      e.preventDefault();
+      definirExtras(true);
+      return;
+    }
+    if (r.cliques.length > 1 || r.desbloqueia) { e.preventDefault(); return; }
+    // primeiro clique: aguarda possível sequência antes de abrir o diálogo
+    e.preventDefault();
+    window.setTimeout(() => {
+      if (cliques.current.length === 1) { cliques.current = []; setAppearanceOpen(true); }
+    }, 450);
+  };
+
+  const ocultarExtras = () => {
+    if (ehTemaExtra(theme)) setTheme("light");
+    definirExtras(false);
+  };
+
   const ThemeIcon = theme === "floresta" ? Trees : theme === "lavanda" ? Flower2 : theme === "artico" ? Snowflake : theme === "oceano" ? Waves : theme === "holst" ? Leaf : resolvedTheme === "dark" ? Moon : Sun;
 
   return (
@@ -44,18 +77,28 @@ export function ThemeToggle() {
           <DropdownMenuRadioItem value="artico" className="gap-2">
             <Snowflake className="h-4 w-4" /> Ártico
           </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="lavanda" className="gap-2">
-            <Flower2 className="h-4 w-4" /> Lavanda
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="floresta" className="gap-2">
-            <Trees className="h-4 w-4" /> Floresta
-          </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system" className="gap-2">
             <Monitor className="h-4 w-4" /> Sistema
           </DropdownMenuRadioItem>
+          {extrasVisiveis && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioItem value="lavanda" className="gap-2">
+                <Flower2 className="h-4 w-4" /> Lavanda
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="floresta" className="gap-2">
+                <Trees className="h-4 w-4" /> Floresta
+              </DropdownMenuRadioItem>
+            </>
+          )}
         </DropdownMenuRadioGroup>
+        {extrasVisiveis && (
+          <DropdownMenuItem className="gap-2" onSelect={ocultarExtras}>
+            <ShieldCheck className="h-4 w-4" /> Ocultar temas extras
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="gap-2" onSelect={() => setAppearanceOpen(true)}>
+        <DropdownMenuItem className="gap-2" onSelect={cliquePersonalizar}>
           <Palette className="h-4 w-4" /> Personalizar cores
         </DropdownMenuItem>
       </DropdownMenuContent>

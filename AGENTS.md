@@ -28,3 +28,4 @@
 - Tranche changes in OS analysis are validated by the tested pure helper `src/lib/validacaoTranche.ts` against Prioritário rows and the client's other OSs, and written to `caderno` only after a successful analysis save; keeps the quota rule testable and the save RPC unchanged.
 - Work change history reads the `get_historico_obra` RPC and diffs entries with `src/lib/historicoAlteracoes.ts`, which accepts both legacy full snapshots and compact audit diffs.
 - Demand completion sets the linked works' `responsavel` from work numbers parsed by `src/lib/demandaObras.ts`; keeps parsing testable without the Supabase client.
+- Hidden extra themes (Lavanda, Floresta) are gated by browser-local unlock state in `src/lib/temasExtras.ts`; presentation-only, no per-user DB preference.
