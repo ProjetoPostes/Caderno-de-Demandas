@@ -76,7 +76,7 @@ const CRITERIOS = [
   "Não se enquadra",
 ];
 
-const RESPONSAVEIS = ["Sarah", "Raquel", "Lucas", "Gustavo"];
+const RESPONSAVEIS = ["Sarah", "Raquel", "Lucas", "Gustavo", "Geovana"];
 
 // Campos editáveis: inconsistencia, responsavel, tratativa, motivo_da_improcedencia, familia, criterio
 const EDITABLE_FIELDS = ["inconsistencia", "responsavel", "tratativa", "motivo_da_improcedencia", "familia", "criterio"];
