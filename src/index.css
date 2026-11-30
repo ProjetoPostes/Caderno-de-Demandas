@@ -578,15 +578,15 @@ All colors MUST be HSL.
 }
 /* Palette accents preserve the standard layout and neutral surfaces. */
 @layer components {
-  :is(.holst, .oceano, .artico, .lavanda, .floresta) [data-slot="card"] {
+  :is(.holst, .oceano, .artico, .lavanda, .floresta, .botanico) [data-slot="card"] {
     border-top-color: hsl(var(--accent));
   }
 
-  :is(.holst, .oceano, .artico, .lavanda, .floresta) tbody tr:is(:hover, [data-state="selected"]) {
+  :is(.holst, .oceano, .artico, .lavanda, .floresta, .botanico) tbody tr:is(:hover, [data-state="selected"]) {
     background: hsl(var(--theme-row-hover));
   }
 
-  :is(.holst, .oceano, .artico, .lavanda, .floresta) [data-sidebar="menu-button"][data-active="true"] {
+  :is(.holst, .oceano, .artico, .lavanda, .floresta, .botanico) [data-sidebar="menu-button"][data-active="true"] {
     background: hsl(var(--sidebar-accent));
     color: hsl(var(--sidebar-accent-foreground));
     box-shadow: inset 3px 0 0 hsl(var(--sidebar-primary));
@@ -628,11 +628,11 @@ All colors MUST be HSL.
 }
 
 @layer components {
-  :is(.holst, .oceano, .artico, .lavanda, .floresta) .grid > [data-slot="card"]:nth-child(3n + 2) {
+  :is(.holst, .oceano, .artico, .lavanda, .floresta, .botanico) .grid > [data-slot="card"]:nth-child(3n + 2) {
     border-top-color: hsl(var(--theme-complement));
   }
 
-  :is(.holst, .oceano, .artico, .lavanda, .floresta) .grid > [data-slot="card"]:nth-child(3n) {
+  :is(.holst, .oceano, .artico, .lavanda, .floresta, .botanico) .grid > [data-slot="card"]:nth-child(3n) {
     border-top-color: hsl(var(--theme-highlight));
   }
 }
