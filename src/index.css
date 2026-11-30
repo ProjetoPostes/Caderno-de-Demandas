@@ -239,6 +239,115 @@ All colors MUST be HSL.
     --theme-highlight-foreground: var(--accent-foreground);
   }
 
+  
+/* =========================================================
+   HOLST — BOTANICAL GREEN
+   Forest Green + Lime + Ivory
+   ========================================================= */
+
+.botanico {
+  color-scheme: light;
+
+  /* Superfícies principais */
+  --background: 52.94 100% 96.67%;       /* #FFFDEE */
+  --foreground: 168.89 45.76% 11.57%;    /* #102B26 */
+
+  --card: 0 0% 100%;                     /* #FFFFFF */
+  --card-foreground: 168.89 45.76% 11.57%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 168.89 45.76% 11.57%;
+
+  /* Identidade principal — verde esmeralda */
+  --primary: 163.18 100% 20.98%;         /* #006B4D */
+  --primary-foreground: 0 0% 100%;
+
+  /* Destaque — verde-lima */
+  --secondary: 67.53 100% 50%;           /* #DFFF00 */
+  --secondary-foreground: 168.89 45.76% 11.57%;
+
+  /* Superfícies secundárias */
+  --muted: 84.26 70.15% 86.86%;           /* #E2F5C6 */
+  --muted-foreground: 167.14 92.11% 14.90%;
+
+  /* Verde-sálvia */
+  --accent: 77.24 58.39% 70.78%;          /* #C7E089 */
+  --accent-foreground: 168.89 45.76% 11.57%;
+
+  /* Estados */
+  --destructive: 0 72% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 163.18 100% 20.98%;
+  --success-foreground: 0 0% 100%;
+
+  /* Bordas e campos */
+  --border: 67.5 25.81% 87.84%;           /* #E6E8D8 */
+  --input: 67.5 25.81% 87.84%;
+  --ring: 163.18 100% 20.98%;
+
+  /* Sidebar — verde-floresta */
+  --surface-sidebar-base: 167.14 92.11% 14.90%;
+
+  --sidebar: 167.14 92.11% 14.90%;
+  --sidebar-background: 167.14 92.11% 14.90%;
+  --sidebar-foreground: 0 0% 100%;
+
+  --sidebar-primary: 67.53 100% 50%;
+  --sidebar-primary-foreground: 168.89 45.76% 11.57%;
+
+  --sidebar-accent: 163.18 100% 20.98%;
+  --sidebar-accent-foreground: 0 0% 100%;
+
+  --sidebar-border: 163.18 50% 28%;
+  --sidebar-ring: 67.53 100% 50%;
+
+  /* Gráficos */
+  --chart-1: 163.18 100% 20.98%;          /* Esmeralda */
+  --chart-2: 67.53 100% 50%;              /* Lima */
+  --chart-3: 77.24 58.39% 70.78%;         /* Sálvia */
+  --chart-4: 198 85% 55%;                 /* Azul */
+  --chart-5: 168.89 45.76% 11.57%;        /* Verde profundo */
+
+  /* Cabeçalhos */
+  --theme-header: var(--card);
+  --theme-header-foreground: var(--card-foreground);
+
+  /* Barra superior */
+  --theme-topbar: var(--background);
+  --theme-topbar-foreground: var(--foreground);
+
+  /* Tabelas */
+  --table-head-foreground: 167.14 92.11% 14.90%;
+  --label-foreground: var(--foreground);
+
+  --theme-table-header: 84.26 70.15% 86.86%;
+  --theme-table-header-foreground: 168.89 45.76% 11.57%;
+
+  --theme-row-hover: 84.26 70.15% 92%;
+
+  /* Complementos e destaques */
+  --theme-complement: 163.18 100% 20.98%;
+  --theme-complement-foreground: 0 0% 100%;
+
+  --theme-highlight: 67.53 100% 50%;
+  --theme-highlight-foreground: 168.89 45.76% 11.57%;
+
+  /* Sombras suaves com tonalidade verde */
+  --shadow-2xs: 0 1px 3px 0px hsl(167 50% 15% / 0.04);
+  --shadow-xs: 0 1px 3px 0px hsl(167 50% 15% / 0.05);
+  --shadow-sm: 0 1px 3px 0px hsl(167 50% 15% / 0.07),
+               0 1px 2px -1px hsl(167 50% 15% / 0.06);
+  --shadow: 0 2px 5px 0px hsl(167 50% 15% / 0.07);
+  --shadow-md: 0 4px 8px -1px hsl(167 50% 15% / 0.09),
+               0 2px 4px -1px hsl(167 50% 15% / 0.05);
+  --shadow-lg: 0 10px 15px -3px hsl(167 50% 15% / 0.10),
+               0 4px 6px -2px hsl(167 50% 15% / 0.05);
+  --shadow-xl: 0 20px 25px -5px hsl(167 50% 15% / 0.12),
+               0 10px 10px -5px hsl(167 50% 15% / 0.04);
+  --shadow-2xl: 0 25px 50px -12px hsl(167 50% 15% / 0.18);
+}
+
   .artico {
     color-scheme: light;
     /* Azul #0008FF nos cabeçalhos de tabela e rótulos: só neste tema. */
