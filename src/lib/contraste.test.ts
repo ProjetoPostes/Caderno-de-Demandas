@@ -20,7 +20,7 @@ describe("Contraste WCAG AA", () => {
     expect(contraste([255, 255, 255], [0, 0, 0])).toBe(21);
     expect(contraste([128, 128, 128], [128, 128, 128])).toBe(1);
   });
-  for (const theme of ["holst", "oceano", "floresta"]) {
+  for (const theme of ["holst", "oceano", "floresta", "lavanda"]) {
     const values = { ...tokens(":root"), ...tokens(`.${theme}`) };
     const pairs = [
       ["background", "foreground"], ["card", "card-foreground"], ["card", "muted-foreground"],
@@ -58,6 +58,19 @@ describe("Contraste WCAG AA", () => {
     }
   });
 
+  test("Lavanda: botões em violeta vivo e superfícies em lilás suave", () => {
+    const values = { ...tokens(":root"), ...tokens(".lavanda") };
+    const [s, l] = resolve(values, "primary").match(/-?\d+(?:\.\d+)?/g)!.map(Number).slice(1);
+    expect(rgbHsl(resolve(values, "primary")).map(Math.round)).toEqual(rgbHex("#9c30c0"));
+    expect(s).toBeGreaterThanOrEqual(55);
+    expect(l).toBeGreaterThanOrEqual(40);
+    expect(l).toBeLessThanOrEqual(55);
+    expect(rgbHsl(resolve(values, "secondary")).map(Math.round)).toEqual(rgbHex("#e7dcef"));
+    expect(rgbHsl(resolve(values, "background")).map(Math.round)).toEqual(rgbHex("#faf7fd"));
+  });
+});
+
+describe("Paleta do tema Floresta", () => {
   test("Floresta: botões em rosa vivo e superfícies em rosa bebê", () => {
     const values = { ...tokens(":root"), ...tokens(".floresta") };
     const [h, s, l] = resolve(values, "primary").match(/-?\d+(?:\.\d+)?/g)!.map(Number);
