@@ -266,6 +266,7 @@ export default function AnaliseSolicitacao() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [selecionados, setSelecionados] = useState<number[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [sairOpen, setSairOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [consultandoMunicipio, setConsultandoMunicipio] = useState(false);
   const [erroCoordenadas, setErroCoordenadas] = useState<string | null>(null);
@@ -548,9 +549,14 @@ export default function AnaliseSolicitacao() {
 
   const dados = os.data;
 
+  const handleVoltar = () => {
+    if (dirty || trancheAlterada) setSairOpen(true);
+    else navigate(-1);
+  };
+
   const renderBotoesAcao = (compacto: boolean) => (
     <>
-      <Button variant="outline" size={compacto ? "sm" : "default"} onClick={() => navigate(-1)} disabled={salvar.isPending}>
+      <Button variant="outline" size={compacto ? "sm" : "default"} onClick={handleVoltar} disabled={salvar.isPending}>
         <ArrowLeft className="mr-2 h-4 w-4" />Voltar
       </Button>
       <Button variant="secondary" size={compacto ? "sm" : "default"} onClick={() => executarSalvamento(false)} disabled={salvar.isPending}>
@@ -990,6 +996,26 @@ export default function AnaliseSolicitacao() {
       </div>
 
       <div className="flex flex-wrap justify-end gap-2 pb-8">{renderBotoesAcao(false)}</div>
+
+      <AlertDialog open={sairOpen} onOpenChange={setSairOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sair sem salvar?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Há alterações não salvas nesta análise. Se sair agora, elas serão perdidas.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Permanecer na tela</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { setDirty(false); setSairOpen(false); navigate(-1); }}
+            >
+              Sair sem salvar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>

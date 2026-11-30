@@ -1,7 +1,9 @@
 import { useDebounce } from "@/hooks/useDebounce";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Wallet, Banknote, Loader2 } from "lucide-react";
+import { Building2, Wallet, Banknote, Loader2, Send } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EnviarOsObrasDialog } from "@/components/EnviarOsObrasDialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,15 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
     : countsExtras, [temQtdOs, rows, countsExtras]);
 
   const navigate = useNavigate();
+  const [selecionadas, setSelecionadas] = useState<Record<string, string>>({});
+  const [enviarOpen, setEnviarOpen] = useState(false);
+  const qtdSel = Object.keys(selecionadas).length;
+  const paginaToda = rows.length > 0 && rows.every((o) => selecionadas[String(o.id_obra)]);
+  const alternar = (o: Obra, marcar: boolean) => setSelecionadas((p) => {
+    const n = { ...p };
+    if (marcar && o.num_obra) n[String(o.id_obra)] = String(o.num_obra); else delete n[String(o.id_obra)];
+    return n;
+  });
 
   return (
     <>
@@ -46,6 +57,18 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
         rows={rows}
         total={data?.total ?? 0}
         totalNosFiltros="obras"
+        headerActions={
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-2 text-xs">
+              <Checkbox checked={paginaToda} onCheckedChange={(v) => rows.forEach((o) => alternar(o, !!v))} aria-label="Selecionar obras da página" />
+              Selecionar página
+            </label>
+            {qtdSel > 0 && <Button variant="ghost" size="sm" onClick={() => setSelecionadas({})}>Limpar</Button>}
+            <Button size="sm" disabled={qtdSel === 0} onClick={() => setEnviarOpen(true)}>
+              <Send className="mr-2 h-4 w-4" />Enviar para Demanda ({qtdSel})
+            </Button>
+          </div>
+        }
         summary={
           <div className="space-y-2">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy={atualizando}>
@@ -99,6 +122,11 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
         onRowClick={(o) => navigate(`/obras/${o.id_obra}`)}
         rowKey={(o) => o.id_obra}
         columns={[
+          { header: "", className: "w-8", cell: (o) => (
+            <div onClick={(e) => e.stopPropagation()}>
+              <Checkbox checked={!!selecionadas[String(o.id_obra)]} disabled={!o.num_obra} onCheckedChange={(v) => alternar(o, !!v)} aria-label={`Selecionar obra ${o.num_obra ?? ""}`} />
+            </div>
+          )},
           { header: "Num Obra", sortField: "num_obra", className: "text-xs", cell: (o) => <span className="font-mono text-xs">{o.num_obra ?? "-"}</span> },
           { header: "Status", sortField: "status", className: "text-xs", cell: (o) => <Badge variant="outline" className="text-xs">{o.status ?? "-"}</Badge> },
           { header: "SIGCO", sortField: "sigco", className: "text-xs", cell: (o) => <span className="text-xs">{o.sigco ?? "-"}</span> },
@@ -116,7 +144,13 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
           )},
         ]}
       />
-
+      <EnviarOsObrasDialog
+        open={enviarOpen}
+        onOpenChange={setEnviarOpen}
+        tipoEnvioInicial="obra"
+        selectedItems={Object.values(selecionadas).map((numobra) => ({ numos: 0, numobra }))}
+        onClearSelection={() => setSelecionadas({})}
+      />
     </>
   );
 }

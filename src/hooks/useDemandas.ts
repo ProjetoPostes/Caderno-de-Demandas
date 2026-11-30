@@ -5,13 +5,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { mapDatabaseError } from "@/lib/errorHandler";
 import { softDelete } from "./useSecurityRpc";
+import { extractNumObras } from "@/lib/demandaObras";
 
 export type CreateDemandaInput = Omit<
   Demanda,
   "id" | "created_at" | "updated_at" | "criado_por" | "deleted_at" | "deleted_by" | "num_obra" | "num_os"
 > & { num_obra?: string | null; num_os?: number | null };
 
-export const TIPOS_DEMANDA = ["Envio de carta", "Análise"];
+export const TIPOS_DEMANDA = ["Envio de carta", "Análise", "Atualização de orçamento"];
+
+export { extractNumObras } from "@/lib/demandaObras";
 export const TIPOS_CARTA = [
   "Futuro Pleito",
   "Sem casa",
@@ -149,20 +152,38 @@ export function useDemandas() {
         .eq("id", demanda.id);
       if (error) throw error;
 
-      return { demanda, cadernoCount, cadernoError };
+      // Responsável das obras da demanda passa a ser quem concluiu
+      let obrasCount = 0;
+      const numObras = [
+        ...extractNumObras(demanda.descricao ?? ""),
+        ...(demanda.num_obra ? [String(demanda.num_obra)] : []),
+      ];
+      const unicas = Array.from(new Set(numObras));
+      if (unicas.length > 0 && user) {
+        const { data: perfil } = await supabase
+          .from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+        const nome = (perfil as { full_name?: string | null } | null)?.full_name || user.email || user.id;
+        const { error: obraErr } = await supabase
+          .from("obra").update({ responsavel: nome }).in("num_obra", unicas);
+        if (obraErr) { console.error("Erro ao atualizar responsável da obra:", obraErr); cadernoError = true; }
+        else obrasCount = unicas.length;
+      }
+
+      return { demanda, cadernoCount, cadernoError, obrasCount };
     },
-    onSuccess: ({ demanda, cadernoCount, cadernoError }) => {
+    onSuccess: ({ demanda, cadernoCount, cadernoError, obrasCount }) => {
+      queryClient.invalidateQueries({ queryKey: ["obras"] });
       queryClient.invalidateQueries({ queryKey: ["demandas"] });
       queryClient.invalidateQueries({ queryKey: ["caderno"] });
       if (cadernoError) {
         toast.warning("Demanda concluída com ressalvas", {
-          description: `"${demanda.titulo}" foi concluída, mas houve erro ao atualizar o Caderno.`,
+          description: `"${demanda.titulo}" foi concluída, mas houve erro ao atualizar o Caderno ou o responsável da obra.`,
         });
       } else {
         toast.success("Demanda concluída", {
           description: `"${demanda.titulo}" foi marcada como concluída.${
             cadernoCount > 0 ? ` Caderno atualizado para ${cadernoCount} OS(s).` : ""
-          }`,
+          }${obrasCount > 0 ? ` Responsável atualizado em ${obrasCount} obra(s).` : ""}`,
         });
       }
     },

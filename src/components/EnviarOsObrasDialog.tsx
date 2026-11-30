@@ -20,6 +20,8 @@ interface EnviarOsObrasDialogProps {
   onOpenChange: (open: boolean) => void;
   selectedItems: Array<{ numos: number; numobra?: string | number | null; nomecli?: string | null }>;
   onClearSelection: () => void;
+  /** Tipo de envio inicial (ex.: "obra" na tela de Obras). */
+  tipoEnvioInicial?: "os" | "obra";
 }
 
 const PRIORIDADES = ["Baixa", "Normal", "Alta", "Urgente"];
@@ -29,10 +31,11 @@ export function EnviarOsObrasDialog({
   onOpenChange,
   selectedItems,
   onClearSelection,
+  tipoEnvioInicial = "os",
 }: EnviarOsObrasDialogProps) {
   const { operadores, isLoading: loadingOperadores } = useOperadores();
   const { createDemanda, isCreating } = useDemandas();
-  const [tipoEnvio, setTipoEnvio] = useState<"os" | "obra">("os");
+  const [tipoEnvio, setTipoEnvio] = useState<"os" | "obra">(tipoEnvioInicial);
   const [tipoDemanda, setTipoDemanda] = useState<string>("Envio de carta");
   const [tipoCarta, setTipoCarta] = useState<string>("");
   const [operadorId, setOperadorId] = useState<string>("");
@@ -212,8 +215,8 @@ export function EnviarOsObrasDialog({
                 <div className="flex flex-wrap gap-2">
                   {selectedItems.map((item, i) => (
                     <Badge key={i} variant="secondary">
-                      OS {item.numos}
-                      {item.numobra && ` | Obra ${item.numobra}`}
+                      {item.numos ? `OS ${item.numos}` : ""}
+                      {item.numobra && `${item.numos ? " | " : ""}Obra ${item.numobra}`}
                     </Badge>
                   ))}
                 </div>
@@ -286,6 +289,7 @@ export function EnviarOsObrasDialog({
                 <SelectContent>
                   <SelectItem value="Envio de carta">Envio de carta</SelectItem>
                   <SelectItem value="Análise">Análise</SelectItem>
+                  <SelectItem value="Atualização de orçamento">Atualização de orçamento</SelectItem>
                 </SelectContent>
               </Select>
             </div>
