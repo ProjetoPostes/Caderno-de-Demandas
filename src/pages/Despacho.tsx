@@ -63,7 +63,7 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-const TRATATIVAS = ["Pendente", "Transformada", "Impedida", "Levantamento", "Cancelada", "Executada", "Redirecionada"];
+const TRATATIVAS = ["Pendente", "Transformada", "Impedida", "Levantamento", "Cancelada", "Executada", "Redirecionada", "Analisada"];
 
 const CRITERIOS = [
   "Cadastro Único",
