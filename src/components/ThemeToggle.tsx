@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Leaf, Monitor, Moon, Sun, Waves, Palette, Snowflake, Flower2, Trees, ShieldCheck } from "lucide-react";
+import { Leaf, Monitor, Moon, MoonStar, Sun, Waves, Palette, Snowflake, Flower2, Trees, ShieldCheck, Heart } from "lucide-react";
 import { AppearanceDialog } from "@/components/AppearanceDialog";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
