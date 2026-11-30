@@ -97,104 +97,111 @@ All colors MUST be HSL.
    Fundo grafite + superfícies marfim + detalhes dourados
    ========================================================= */
 
-  .holst {
-    color-scheme: light;
   
-    /* Identidade principal */
-    --background: 240 14.67% 14.71%;       /* #20202B */
-    --foreground: 38.82 41.46% 91.96%;      /* #F3EDE2 */
-  
-    /* Cards e superfícies */
-    --card: 38.82 41.46% 91.96%;            /* #F3EDE2 */
-    --card-foreground: 244 12.82% 22.94%;   /* #343342 */
-  
-    --popover: 42 50% 96.08%;               /* #FAF7F0 */
-    --popover-foreground: 244 12.82% 22.94%;
-  
-    /* Dourado — identidade principal */
-    --primary: 40.94 36.48% 54.31%;         /* #B59A60 */
-    --primary-foreground: 244 12.82% 22.94%;
-  
-    /* Bege — elementos secundários */
-    --secondary: 37.06 30.36% 78.04%;       /* #D8CBB6 */
-    --secondary-foreground: 244 12.82% 22.94%;
-  
-    /* Elementos discretos */
-    --muted: 37.78 36% 85.29%;               /* #E7DDCC */
-    --muted-foreground: 244 8% 35%;
-  
-    /* Verde-sálvia */
-    --accent: 136.1 16.6% 51.57%;            /* #6F987A */
-    --accent-foreground: 0 0% 100%;
-  
-    /* Estados */
-    --destructive: 0 55% 48%;
-    --destructive-foreground: 0 0% 100%;
-  
-    --success: 136.1 16.6% 51.57%;
-    --success-foreground: 244 12.82% 22.94%;
-  
-    /* Bordas e campos */
-    --border: 37.06 30.36% 78.04%;
-    --input: 37.06 30.36% 78.04%;
-    --ring: 40.94 36.48% 54.31%;
-  
-    /* Sidebar — marfim */
-    --surface-sidebar-base: 38.82 41.46% 91.96%;
-    --sidebar: 38.82 41.46% 91.96%;
-    --sidebar-background: 38.82 41.46% 91.96%;
-    --sidebar-foreground: 244 12.82% 22.94%;
-  
-    --sidebar-primary: 40.94 36.48% 54.31%;
-    --sidebar-primary-foreground: 244 12.82% 22.94%;
-  
-    --sidebar-accent: 40.94 36.48% 54.31%;
-    --sidebar-accent-foreground: 0 0% 100%;
-  
-    --sidebar-border: 37.06 30.36% 78.04%;
-    --sidebar-ring: 40.94 36.48% 54.31%;
-  
-    /* Gráficos */
-    --chart-1: 40.94 36.48% 54.31%;         /* Dourado */
-    --chart-2: 136.1 16.6% 51.57%;          /* Verde */
-    --chart-3: 244 12.82% 22.94%;           /* Grafite */
-    --chart-4: 37.06 30.36% 78.04%;         /* Areia */
-    --chart-5: 240 14.67% 14.71%;           /* Grafite noturno */
-  
-    /* Cabeçalho */
-    --theme-header: var(--card);
-    --theme-header-foreground: var(--card-foreground);
-  
-    /* Barra superior */
-    --theme-topbar: var(--background);
-    --theme-topbar-foreground: var(--foreground);
-  
-    /* Tabelas */
-    --table-head-foreground: 244 12.82% 35%;
-    --label-foreground: var(--card-foreground);
-  
-    --theme-table-header: 37.78 36% 85.29%;
-    --theme-table-header-foreground: 244 12.82% 22.94%;
-  
-    --theme-row-hover: 37.06 30.36% 84%;
-  
-    /* Complementos e destaques */
-    --theme-complement: 136.1 16.6% 51.57%;
-    --theme-complement-foreground: 0 0% 100%;
-  
-    --theme-highlight: 40.94 36.48% 54.31%;
-    --theme-highlight-foreground: 244 12.82% 22.94%;
-  
-    /* Sombras */
-    --shadow-2xs: 0 1px 3px 0px hsl(240 14.67% 5% / 0.08);
-    --shadow-xs: 0 1px 3px 0px hsl(240 14.67% 5% / 0.10);
-    --shadow-sm: 0 2px 5px 0px hsl(240 14.67% 5% / 0.12);
-    --shadow: 0 3px 8px 0px hsl(240 14.67% 5% / 0.14);
-    --shadow-md: 0 4px 10px 0px hsl(240 14.67% 5% / 0.16);
-    --shadow-lg: 0 10px 20px -5px hsl(240 14.67% 5% / 0.20);
-    --shadow-xl: 0 20px 30px -8px hsl(240 14.67% 5% / 0.24);
-    --shadow-2xl: 0 25px 50px -12px hsl(240 14.67% 5% / 0.30);
-  }
+/* =========================================================
+   HOLST — DARK PURPLE PREMIUM
+   Navy graphite + Purple + Lilac + Blue + Pink
+   ========================================================= */
+
+.holst {
+  color-scheme: dark;
+
+  /* Identidade principal */
+  --background: 235.71 25.93% 10.59%;       /* #141522 */
+  --foreground: 250 30% 96%;
+
+  /* Cards */
+  --card: 242.73 23.40% 18.43%;             /* #25243A */
+  --card-foreground: 250 30% 96%;
+
+  /* Menus e popovers */
+  --popover: 244.80 23.36% 20.98%;           /* #2B2942 */
+  --popover-foreground: 250 30% 96%;
+
+  /* Roxo principal */
+  --primary: 258.93 78.50% 58.04%;           /* #7540E8 */
+  --primary-foreground: 0 0% 100%;
+
+  /* Lilás secundário */
+  --secondary: 255.14 91.74% 76.27%;         /* #A78BFA */
+  --secondary-foreground: 243 30% 12%;
+
+  /* Superfícies discretas */
+  --muted: 244.80 20% 24.51%;                /* #34324B */
+  --muted-foreground: 230 15% 72%;
+
+  /* Azul como cor complementar */
+  --accent: 198.44 93.20% 59.61%;             /* #38BDF8 */
+  --accent-foreground: 243 30% 12%;
+
+  /* Estados */
+  --destructive: 0 75% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 158.11 64.37% 51.57%;            /* #34D399 */
+  --success-foreground: 243 30% 12%;
+
+  /* Bordas e campos */
+  --border: 244.29 20% 27.45%;                 /* #3A3854 */
+  --input: 245 20.69% 22.75%;                  /* #302E46 */
+  --ring: 258.93 78.50% 58.04%;
+
+  /* Sidebar */
+  --surface-sidebar-base: 243.53 23.29% 14.31%;
+  --sidebar: 243.53 23.29% 14.31%;
+  --sidebar-background: 243.53 23.29% 14.31%;
+  --sidebar-foreground: 250 30% 96%;
+
+  --sidebar-primary: 258.93 78.50% 58.04%;
+  --sidebar-primary-foreground: 0 0% 100%;
+
+  --sidebar-accent: 258.93 78.50% 58.04%;
+  --sidebar-accent-foreground: 0 0% 100%;
+
+  --sidebar-border: 244.29 20% 27.45%;
+  --sidebar-ring: 255.14 91.74% 76.27%;
+
+  /* Gráficos */
+  --chart-1: 258.93 78.50% 58.04%;            /* Roxo */
+  --chart-2: 255.14 91.74% 76.27%;            /* Lilás */
+  --chart-3: 198.44 93.20% 59.61%;            /* Azul */
+  --chart-4: 328.62 85.53% 70.20%;            /* Rosa */
+  --chart-5: 158.11 64.37% 51.57%;            /* Verde */
+
+  /* Cabeçalhos */
+  --theme-header: var(--card);
+  --theme-header-foreground: var(--card-foreground);
+
+  /* Barra superior */
+  --theme-topbar: var(--background);
+  --theme-topbar-foreground: var(--foreground);
+
+  /* Tabelas */
+  --table-head-foreground: 230 15% 82%;
+  --label-foreground: var(--foreground);
+
+  --theme-table-header: 244.80 20% 24.51%;
+  --theme-table-header-foreground: 250 30% 96%;
+
+  --theme-row-hover: 244.80 23% 25%;
+
+  /* Complementos */
+  --theme-complement: 198.44 93.20% 59.61%;
+  --theme-complement-foreground: 243 30% 12%;
+
+  --theme-highlight: 258.93 78.50% 58.04%;
+  --theme-highlight-foreground: 0 0% 100%;
+
+  /* Sombras */
+  --shadow-2xs: 0 1px 3px 0px hsl(240 30% 3% / 0.20);
+  --shadow-xs: 0 1px 3px 0px hsl(240 30% 3% / 0.22);
+  --shadow-sm: 0 2px 5px 0px hsl(240 30% 3% / 0.25);
+  --shadow: 0 3px 8px 0px hsl(240 30% 3% / 0.28);
+  --shadow-md: 0 4px 10px 0px hsl(240 30% 3% / 0.30);
+  --shadow-lg: 0 10px 20px -5px hsl(240 30% 3% / 0.35);
+  --shadow-xl: 0 20px 30px -8px hsl(240 30% 3% / 0.38);
+  --shadow-2xl: 0 25px 50px -12px hsl(240 30% 3% / 0.45);
+}
 
 
   .oceano {
