@@ -49,7 +49,7 @@ export function ThemeToggle() {
     definirExtras(false);
   };
 
-  const ThemeIcon = theme === "floresta" ? Trees : theme === "lavanda" ? Flower2 : theme === "artico" ? Snowflake : theme === "oceano" ? Waves : theme === "holst" ? Leaf : resolvedTheme === "dark" ? Moon : Sun;
+  const ThemeIcon = theme === "floresta" ? Heart : theme === "botanico" ? Trees : theme === "lavanda" ? Flower2 : theme === "artico" ? Snowflake : theme === "oceano" ? Waves : theme === "holst" ? MoonStar : resolvedTheme === "dark" ? Moon : Sun;
 
   return (
     <>
@@ -68,9 +68,6 @@ export function ThemeToggle() {
           <DropdownMenuRadioItem value="dark" className="gap-2">
             <Moon className="h-4 w-4" /> Escuro
           </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="holst" className="gap-2">
-            <Leaf className="h-4 w-4" /> Holst
-          </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="oceano" className="gap-2">
             <Waves className="h-4 w-4" /> Oceano
           </DropdownMenuRadioItem>
@@ -86,8 +83,14 @@ export function ThemeToggle() {
               <DropdownMenuRadioItem value="lavanda" className="gap-2">
                 <Flower2 className="h-4 w-4" /> Lavanda
               </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="holst" className="gap-2">
+                <MoonStar className="h-4 w-4" /> Purple Rain
+              </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="floresta" className="gap-2">
-                <Trees className="h-4 w-4" /> Floresta
+                <Heart className="h-4 w-4" /> Floresta
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="botanico" className="gap-2">
+                <Trees className="h-4 w-4" /> Botanico
               </DropdownMenuRadioItem>
             </>
           )}
