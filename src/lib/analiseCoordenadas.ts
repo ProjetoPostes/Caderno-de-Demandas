@@ -10,12 +10,28 @@ export interface CoordenadasSolicitacao {
 }
 
 export function validarTipoCoordenada(form: CoordenadasSolicitacao): string | null {
-  if (!["utm", "graus_decimais"].includes(form.tipo_coordenada)) return "Selecione o tipo de coordenada.";
-  if (form.tipo_coordenada === "utm") {
-    const fuso = Number(form.fuso_utm);
-    if (!form.fuso_utm.trim() || !Number.isInteger(fuso) || fuso < 1 || fuso > 60) return "Informe um fuso UTM inteiro de 1 a 60.";
-    if (!["N", "S"].includes(form.hemisferio_utm)) return "Selecione o hemisfério UTM.";
+  if (!form.tipo_coordenada) return null;
+
+  if (!["utm", "graus_decimais"].includes(form.tipo_coordenada)) {
+    return "Selecione o tipo de coordenada.";
   }
+
+  if (form.tipo_coordenada === "utm") {
+    if (form.fuso_utm != null && form.fuso_utm.trim() !== "") {
+      const fuso = Number(form.fuso_utm);
+
+      if (!Number.isInteger(fuso) || fuso < 1 || fuso > 60) {
+        return "Informe um fuso UTM inteiro de 1 a 60.";
+      }
+    }
+
+    if (form.hemisferio_utm != null && form.hemisferio_utm !== "") {
+      if (!["N", "S"].includes(form.hemisferio_utm)) {
+        return "Selecione o hemisfério UTM.";
+      }
+    }
+  }
+
   return null;
 }
 
