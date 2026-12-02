@@ -290,6 +290,7 @@ export function EnviarOsObrasDialog({
                   <SelectItem value="Envio de carta">Envio de carta</SelectItem>
                   <SelectItem value="Análise">Análise</SelectItem>
                   <SelectItem value="Atualização de orçamento">Atualização de orçamento</SelectItem>
+                  <SelectItem value="Geração de OS espelho">Geração de OS espelho</SelectItem>
                 </SelectContent>
               </Select>
             </div>
