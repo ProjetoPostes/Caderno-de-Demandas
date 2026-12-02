@@ -12,7 +12,7 @@ export type CreateDemandaInput = Omit<
   "id" | "created_at" | "updated_at" | "criado_por" | "deleted_at" | "deleted_by" | "num_obra" | "num_os"
 > & { num_obra?: string | null; num_os?: number | null };
 
-export const TIPOS_DEMANDA = ["Envio de carta", "Análise", "Atualização de orçamento"];
+export const TIPOS_DEMANDA = ["Envio de carta", "Análise", "Atualização de orçamento", "Geração de OS espelho"];
 
 export { extractNumObras } from "@/lib/demandaObras";
 export const TIPOS_CARTA = [
