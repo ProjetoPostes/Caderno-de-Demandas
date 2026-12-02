@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,7 +73,7 @@ export default function ValidacaoObra() {
   const { data: osList, isLoading: loadingOs } = useObraOsList(idObra);
   const primeiraOs = osList?.[0];
 
-  const [form, setForm] = useState({ tipo_atendimento: null as string | null, analise_obra: null as string | null, cadastro_enbpar: null as string | null, check_txt: null as string | null, ods: "", status_ods: "", responsavel: null as string | null });
+  const [form, setForm] = useState({ tipo_atendimento: null as string | null, analise_obra: null as string | null, cadastro_enbpar: null as string | null, check_txt: null as string | null, ods: "", status_ods: "", responsavel: null as string | null, obs: "" });
   useEffect(() => {
     if (!obra) return;
     const ct = obra.check_txt;
@@ -84,6 +85,7 @@ export default function ValidacaoObra() {
       ods: obra.ods ?? "",
       status_ods: obra.status_ods ?? "",
       responsavel: obra.responsavel ?? null,
+      obs: obra.obs ?? "",
     });
   }, [obra]);
 
@@ -256,6 +258,10 @@ export default function ValidacaoObra() {
               </Select>
               {erroUsuarios && <div role="alert" className="text-xs text-destructive">Não foi possível carregar os usuários.<Button variant="link" size="sm" onClick={() => recarregarUsuarios()}>Tentar novamente</Button></div>}
             </div>
+          </div>
+          <div className="mt-4 space-y-1">
+            <Label htmlFor="obra-obs" className="text-xs">Observação</Label>
+            <Textarea id="obra-obs" rows={3} className="text-sm" value={form.obs} onChange={(event) => setForm((p) => ({ ...p, obs: event.target.value }))} />
           </div>
           <div className="mt-4 flex justify-end">
             <Button onClick={handleSalvarValidacao} disabled={salvarValidacao.isPending}>

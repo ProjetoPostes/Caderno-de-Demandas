@@ -24,3 +24,7 @@ test("a validação envia o usuário escolhido como responsável", () => {
   });
   expect(dados.responsavel).toBe("Ana Silva");
 });
+test("a validação envia a observação digitada para o campo obs", () => {
+  const dados = dadosValidacaoObra({ tipo_atendimento: null, analise_obra: null, cadastro_enbpar: null, check_txt: null, obs: "Poste a conferir" });
+  expect(dados.obs).toBe("Poste a conferir");
+});

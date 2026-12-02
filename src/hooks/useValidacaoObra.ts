@@ -16,6 +16,7 @@ export interface ObraValidacao {
   check_txt: string | boolean | null;
   data_analise: string | null;
   responsavel: string | null;
+  obs?: string | null;
   ods?: string | null;
   status_ods?: string | null;
 }

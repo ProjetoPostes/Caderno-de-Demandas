@@ -4,6 +4,7 @@ export interface CamposValidacaoObra {
   cadastro_enbpar: string | null;
   check_txt: string | null;
   responsavel?: string | null;
+  obs?: string | null;
 }
 
 export function dadosValidacaoObra(campos: CamposValidacaoObra) {
@@ -13,5 +14,6 @@ export function dadosValidacaoObra(campos: CamposValidacaoObra) {
     cadastro_enbpar: campos.cadastro_enbpar,
     check_txt: campos.check_txt,
     responsavel: campos.responsavel ?? null,
+    obs: campos.obs?.trim() ? campos.obs : null,
   };
 }

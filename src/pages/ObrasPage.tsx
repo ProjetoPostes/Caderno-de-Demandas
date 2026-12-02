@@ -1,5 +1,5 @@
 import { useDebounce } from "@/hooks/useDebounce";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, Wallet, Banknote, Loader2, Send } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,11 +15,17 @@ import type { Obra } from "@/types/database";
 const PAGE_SIZE = 20;
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export default function ObrasPage({ standalone = false }: { standalone?: boolean }) {
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({});
-  const [sortField, setSortField] = useState("num_obra");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
-  const [page, setPage] = useState(1);
+  const salvo = useMemo(() => {
+    try { return JSON.parse(sessionStorage.getItem("obras:estado") ?? "{}"); } catch { return {}; }
+  }, []);
+  const [search, setSearch] = useState<string>(salvo.search ?? "");
+  const [filters, setFilters] = useState<Record<string, string>>(salvo.filters ?? {});
+  const [sortField, setSortField] = useState<string>(salvo.sortField ?? "num_obra");
+  const [sortDir, setSortDir] = useState<SortDir>(salvo.sortDir ?? "asc");
+  const [page, setPage] = useState<number>(salvo.page ?? 1);
+  useEffect(() => {
+    sessionStorage.setItem("obras:estado", JSON.stringify({ search, filters, sortField, sortDir, page }));
+  }, [search, filters, sortField, sortDir, page]);
   const buscaAtraso = useDebounce(search, 350);
   const filtrosAtraso = useDebounce(filters, 350);
 
