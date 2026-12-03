@@ -3,6 +3,7 @@ import { AppSidebar } from "./AppSidebar";
 import { UserMenu } from "./UserMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationsDropdown } from "./NotificationsDropdown";
+import { AlertaPrazoDemandas } from "./AlertaPrazoDemandas";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -23,6 +24,7 @@ export function AppLayout({ children, title = "Tratativas" }: AppLayoutProps) {
           <ThemeToggle />
           <UserMenu />
         </header>
+        <AlertaPrazoDemandas />
         <main className="flex-1 overflow-auto p-4">
           {children}
         </main>

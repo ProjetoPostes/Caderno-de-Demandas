@@ -29,3 +29,4 @@
 - Work change history reads the `get_historico_obra` RPC and diffs entries with `src/lib/historicoAlteracoes.ts`, which accepts both legacy full snapshots and compact audit diffs.
 - Demand completion sets the linked works' `responsavel` from work numbers parsed by `src/lib/demandaObras.ts`; keeps parsing testable without the Supabase client.
 - Hidden extra themes (Lavanda, Floresta) are gated by browser-local unlock state in `src/lib/temasExtras.ts`; presentation-only, no per-user DB preference.
+- Demand deadline banner counts via tested pure helper `src/lib/alertaPrazoDemandas.ts` from existing `useDemandas` data; dismissal is session-only, no schema change.
