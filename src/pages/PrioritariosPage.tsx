@@ -29,6 +29,7 @@ import { maskCpf } from "@/lib/cpfMask";
 import { FILTRO_PREENCHIDO, FILTRO_EM_BRANCO, FILTRO_NULO } from "@/lib/valoresColuna";
 import type { FiltrosTabela, ValorFiltro } from "@/lib/filtrosMulti";
 import type { Prioritario } from "@/types/database";
+import { PresencaAvatares } from "@/components/PresencaAvatares";
 
 const PAGE_SIZE = 20;
 
@@ -462,6 +463,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                       {selected.motivo_impedimento && <Badge variant="destructive">Com impedimento</Badge>}
                     </div>
                   </div>
+                  <PresencaAvatares className="shrink-0" canal={`presenca:prioritario:${selected.id}`} editando={temAlteracoes} />
                 </div>
               </div>
 

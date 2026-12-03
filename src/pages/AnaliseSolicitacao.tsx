@@ -1,3 +1,4 @@
+import { PresencaAvatares } from "@/components/PresencaAvatares";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Download, ExternalLink, Globe, Loader2, MapPin, Save, XCircle, MinusCircle } from "lucide-react";
@@ -603,9 +604,10 @@ export default function AnaliseSolicitacao() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Análise da Solicitação</h1>
-            <p className="text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+              <PresencaAvatares canal={`presenca:os:${idOs}`} editando={dirty} />
               OS {dados.num_os} · {dados.nome ?? "Beneficiário não informado"} · {dados.nome_lcd ?? "Localidade não informada"}
-            </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={analise.data?.analise_concluida ? "default" : "secondary"}>

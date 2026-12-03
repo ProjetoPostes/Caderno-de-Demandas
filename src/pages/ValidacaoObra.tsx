@@ -17,6 +17,7 @@ import { decidirVinculoOds, type RegistroOds } from "@/lib/vinculoOds";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { HistoricoObraButton } from "@/components/HistoricoObraButton";
+import { PresencaAvatares } from "@/components/PresencaAvatares";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
   useSalvarValidacaoObra, useTiposQuantitativos,
@@ -77,10 +78,11 @@ export default function ValidacaoObra() {
   const primeiraOs = osList?.[0];
 
   const [form, setForm] = useState({ tipo_atendimento: null as string | null, analise_obra: null as string | null, cadastro_enbpar: null as string | null, check_txt: null as string | null, ods: "", status_ods: "", responsavel: null as string | null, obs: "" });
+  const [formInicial, setFormInicial] = useState<string>("");
   useEffect(() => {
     if (!obra) return;
     const ct = obra.check_txt;
-    setForm({
+    const inicial = {
       tipo_atendimento: obra.tipo_atendimento ?? null,
       analise_obra: obra.analise_obra ?? null,
       cadastro_enbpar: obra.cadastro_enbpar ?? null,
@@ -89,7 +91,9 @@ export default function ValidacaoObra() {
       status_ods: obra.status_ods ?? "",
       responsavel: obra.responsavel ?? null,
       obs: obra.obs ?? "",
-    });
+    };
+    setForm(inicial);
+    setFormInicial(JSON.stringify(inicial));
   }, [obra]);
 
   const queryClient = useQueryClient();
@@ -243,6 +247,7 @@ export default function ValidacaoObra() {
           <Building2 className="h-5 w-5" />
           <h1 className="text-lg font-semibold">Validação da Obra</h1>
           <span className="font-mono text-sm text-muted-foreground">{obra.num_obra}</span>
+          <PresencaAvatares className="ml-auto" canal={`presenca:obra:${obra.id_obra}`} editando={!!formInicial && JSON.stringify(form) !== formInicial} />
           <HistoricoObraButton idObra={obra.id_obra} />
         </div>
       </header>
