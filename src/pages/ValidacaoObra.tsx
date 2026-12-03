@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Building2, Loader2, Pencil, Save, Trash2, Users, X } from "lucide-react";
+import { ArrowLeft, Building2, Link2, Loader2, Pencil, Save, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAnalistas } from "@/hooks/useAnaliseOs";
 import { useObraOsList } from "@/hooks/useTabelasOperacionais";
 import { dadosValidacaoObra } from "@/lib/validacaoObra";
+import { decidirVinculoOds, type RegistroOds } from "@/lib/vinculoOds";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 import { HistoricoObraButton } from "@/components/HistoricoObraButton";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
@@ -88,6 +91,49 @@ export default function ValidacaoObra() {
       obs: obra.obs ?? "",
     });
   }, [obra]);
+
+  const queryClient = useQueryClient();
+  const [editandoOds, setEditandoOds] = useState(false);
+  const [vinculandoOds, setVinculandoOds] = useState(false);
+  const [erroOds, setErroOds] = useState<string | null>(null);
+  const cancelarOds = () => {
+    setEditandoOds(false);
+    setErroOds(null);
+    setForm((p) => ({ ...p, ods: obra?.ods ?? "", status_ods: obra?.status_ods ?? "" }));
+  };
+  const vincularOds = async () => {
+    if (!idObra) return;
+    setVinculandoOds(true);
+    setErroOds(null);
+    try {
+      const num = form.ods.trim();
+      const { data, error } = num
+        ? await (supabase.from as any)("ods").select("id_ods, id_obra, num_ods, status_ods").eq("num_ods", num).maybeSingle()
+        : { data: null, error: null };
+      if (error) throw error;
+      const decisao = decidirVinculoOds(num, data as RegistroOds | null, idObra);
+      if (!decisao.ok || !decisao.registro) { setErroOds(decisao.mensagem ?? "ODS inválida."); return; }
+      const reg = decisao.registro;
+      if (reg.id_obra !== idObra) {
+        const { error: e1 } = await (supabase.from as any)("ods").update({ id_obra: idObra }).eq("id_ods", reg.id_ods);
+        if (e1) {
+          if ((e1 as { code?: string }).code === "23505") { setErroOds("Esta obra já tem outra ODS vigente vinculada. Desvincule a atual antes de vincular uma nova."); return; }
+          throw e1;
+        }
+      }
+      const { error: e2 } = await (supabase.from as any)("obra").update({ ods: reg.num_ods, status_ods: reg.status_ods }).eq("id_obra", idObra);
+      if (e2) throw e2;
+      setForm((p) => ({ ...p, ods: reg.num_ods, status_ods: reg.status_ods ?? "" }));
+      setEditandoOds(false);
+      queryClient.invalidateQueries();
+      toast.success(`ODS ${reg.num_ods} vinculada à obra`);
+    } catch (e) {
+      console.error(e);
+      setErroOds(`Não foi possível vincular: ${(e as { message?: string }).message ?? "erro desconhecido"}`);
+    } finally {
+      setVinculandoOds(false);
+    }
+  };
 
   const salvarValidacao = useSalvarValidacaoObra(idObra ?? 0);
   const handleSalvarValidacao = async () => {
@@ -233,11 +279,26 @@ export default function ValidacaoObra() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="obra-ods" className="text-xs">ODS</Label>
-              <Input id="obra-ods" className="h-9 text-sm" value={form.ods} onChange={(event) => setForm((p) => ({ ...p, ods: event.target.value }))} />
+              <Input id="obra-ods" className="h-9 text-sm" disabled={!editandoOds || vinculandoOds} autoFocus={editandoOds} value={form.ods} onChange={(event) => { setErroOds(null); setForm((p) => ({ ...p, ods: event.target.value })); }} onKeyDown={(e) => { if (e.key === "Enter" && editandoOds) vincularOds(); }} />
+              {erroOds && <p role="alert" className="text-xs text-destructive">{erroOds}</p>}
             </div>
             <div className="space-y-1">
               <Label htmlFor="obra-status-ods" className="text-xs">Status ODS</Label>
-              <Input id="obra-status-ods" className="h-9 text-sm" value={form.status_ods} onChange={(event) => setForm((p) => ({ ...p, status_ods: event.target.value }))} />
+              <div className="flex gap-2">
+                <Input id="obra-status-ods" className="h-9 text-sm" disabled value={form.status_ods} />
+                {editandoOds ? (
+                  <>
+                    <Button type="button" size="sm" className="h-9" onClick={vincularOds} disabled={vinculandoOds}>
+                      {vinculandoOds ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}Vincular
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" className="h-9" onClick={cancelarOds} disabled={vinculandoOds}>Cancelar</Button>
+                  </>
+                ) : (
+                  <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => setEditandoOds(true)}>
+                    <Pencil className="mr-1 h-3.5 w-3.5" />Editar
+                  </Button>
+                )}
+              </div>
             </div>
             <Dropdown label="Tipo de atendimento" value={form.tipo_atendimento} options={OPCOES_TIPO_ATENDIMENTO} onChange={(v) => setForm((p) => ({ ...p, tipo_atendimento: v }))} />
             <Dropdown label="Análise da obra" value={form.analise_obra} options={OPCOES_ANALISE_OBRA} onChange={(v) => setForm((p) => ({ ...p, analise_obra: v }))} />
