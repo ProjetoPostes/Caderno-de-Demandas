@@ -174,8 +174,14 @@ function classificarDistancia(distancia: number | null): string {
 
 const nullIfEmpty = (v: string): string | null => (v.trim() === "" ? null : v.trim());
 
-const CASA_OPCOES = ["sim", "nao"];
-const CONFIG_MORADIA_OPCOES = ["sim", "nao"];
+const CASA_OPCOES = ["Sim", "Nao"];
+const CONFIG_MORADIA_OPCOES = ["Sim", "Nao"];
+const simNao = (v: string): string => {
+  const n = v.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (n === "sim") return "Sim";
+  if (n === "nao") return "Nao";
+  return "";
+};
 const ENQUADRAMENTO_OPCOES = [
   "Assentamento",
   "Ater",
@@ -374,8 +380,8 @@ export default function AnaliseSolicitacao() {
       validacao_municipio: (a.validacao_municipio as TriState) ?? null,
       observacao_municipio: txt(a.observacao_municipio),
       validacao_cpf: (a.validacao_cpf as TriState) ?? null,
-      casa: txt(a.casa),
-      configuracao_moradia: txt(a.configuracao_moradia),
+      casa: simNao(txt(a.casa)),
+      configuracao_moradia: simNao(txt(a.configuracao_moradia)),
       enquadramento_beneficiario: txt(a.enquadramento_beneficiario),
       enquadramento_confirmado: a.enquadramento_confirmado,
       observacao_beneficiario: txt(a.observacao_beneficiario),
@@ -674,7 +680,7 @@ export default function AnaliseSolicitacao() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NULO}>Não informado</SelectItem>
-                    {CASA_OPCOES.map((o) => (<SelectItem key={o} value={o}>{o === "sim" ? "Sim" : "Não"}</SelectItem>))}
+                    {CASA_OPCOES.map((o) => (<SelectItem key={o} value={o}>{o === "Sim" ? "Sim" : "Não"}</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -684,7 +690,7 @@ export default function AnaliseSolicitacao() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NULO}>Não informado</SelectItem>
-                    {CONFIG_MORADIA_OPCOES.map((o) => (<SelectItem key={o} value={o}>{o === "sim" ? "Sim" : "Não"}</SelectItem>))}
+                    {CONFIG_MORADIA_OPCOES.map((o) => (<SelectItem key={o} value={o}>{o === "Sim" ? "Sim" : "Não"}</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
