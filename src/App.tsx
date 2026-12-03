@@ -39,6 +39,8 @@ import CadernoConsulta from "./pages/consulta/CadernoConsulta";
 import ClientesConsulta from "./pages/consulta/ClientesConsulta";
 import RelatorioCartasDashboard from "./pages/consulta/RelatorioCartasDashboard";
 import DocumentosCartas from "./pages/consulta/DocumentosCartas";
+import OdsPage from "./pages/OdsPage";
+import OdsDetalhe from "./pages/OdsDetalhe";
 
 const queryClient = new QueryClient();
 
@@ -142,6 +144,14 @@ const App = () => (
                   element={
                     <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
                       <ObrasPage />
+                    </RoleProtectedRoute>
+                  }
+                />
+                <Route
+                  path="ods"
+                  element={
+                    <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
+                      <OdsPage />
                     </RoleProtectedRoute>
                   }
                 />
@@ -339,6 +349,27 @@ const App = () => (
                   <ProtectedRoute>
                     <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
                       <ValidacaoObra />
+                    </RoleProtectedRoute>
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/consulta/ods"
+                element={
+                  <ProtectedRoute>
+                    <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
+                      <OdsPage standalone />
+                    </RoleProtectedRoute>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/ods/:idOds"
+                element={
+                  <ProtectedRoute>
+                    <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
+                      <OdsDetalhe />
                     </RoleProtectedRoute>
                   </ProtectedRoute>
                 }

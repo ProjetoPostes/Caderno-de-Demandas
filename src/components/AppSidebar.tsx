@@ -1,4 +1,4 @@
-import { LayoutDashboard, Send, BookOpen, BarChart3, Users, ClipboardList, User, Shield, Upload, Home, History, UserCheck, Star, Building2, MapPin, FileEdit } from "lucide-react";
+import { LayoutDashboard, Send, BookOpen, BarChart3, Users, ClipboardList, User, Shield, Upload, Home, History, UserCheck, Star, Building2, MapPin, FileEdit, ClipboardCheck } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -57,6 +57,11 @@ const tabelasItems = [
     title: "Obras",
     url: "/tratativas/obras",
     icon: Building2,
+  },
+  {
+    title: "ODS",
+    url: "/tratativas/ods",
+    icon: ClipboardCheck,
   },
   {
     title: "Prioritários",
