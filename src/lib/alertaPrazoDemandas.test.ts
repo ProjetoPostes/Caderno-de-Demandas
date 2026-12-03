@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { contarPrazos } from "./alertaPrazoDemandas";
 
 const hoje = new Date(2026, 11, 3);
