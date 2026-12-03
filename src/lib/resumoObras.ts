@@ -1,3 +1,4 @@
+import { normalizarNumeroObra } from "@/lib/normalizacaoBusca";
 import {
   CAMPO_TRANCHE,
   combinacoesDeFiltros,
@@ -23,10 +24,14 @@ export function parametrosDaCombinacao(
   sortField = "num_obra",
   sortDir: DirecaoOrdenacao = "asc",
 ) {
+  const numObra = (filtros as Record<string, unknown>)?.num_obra;
+  const filtrosNorm = typeof numObra === "string"
+    ? { ...filtros, num_obra: normalizarNumeroObra(numObra) }
+    : filtros;
   return {
     p_tranche: tranche?.trim() || null,
-    p_search: search.trim() || null,
-    p_filters: filtros,
+    p_search: normalizarNumeroObra(search) || null,
+    p_filters: filtrosNorm,
     p_page: page,
     p_page_size: pageSize,
     p_sort_field: sortField,

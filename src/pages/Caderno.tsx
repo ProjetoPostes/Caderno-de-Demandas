@@ -1,3 +1,4 @@
+import { cpfContem, normalizarNumeroObra } from "@/lib/normalizacaoBusca";
 import { useState, useMemo, useEffect } from "react";
 import { useAnalisesAtuaisPendencias } from "@/hooks/useAnaliseOs";
 import { useNavigate } from "react-router-dom";
@@ -173,7 +174,9 @@ export default function Caderno() {
         (item) =>
           item.numos.toString().includes(search) ||
           item.nomecli?.toLowerCase().includes(searchLower) ||
-          item.numcpf?.includes(search)
+          item.numcpf?.includes(search) ||
+          cpfContem(item.numcpf, search) ||
+          (/^\d+$/.test(search.trim()) && normalizarNumeroObra(String(item.numos)).includes(normalizarNumeroObra(search)))
       );
     }
     if (filterStatus.length) {
@@ -183,7 +186,7 @@ export default function Caderno() {
       result = result.filter((item) => filterRegional.includes(String(item.regional ?? "")));
     }
     if (filterObra) {
-      result = result.filter((item) => String(item.numobra ?? "").toLowerCase().includes(filterObra.toLowerCase()));
+      result = result.filter((item) => normalizarNumeroObra(String(item.numobra ?? "")).toLowerCase().includes(normalizarNumeroObra(filterObra).toLowerCase()));
     }
     if (filterTranche.length) {
       result = result.filter((item) => filterTranche.includes(String(item.tranche ?? "")));

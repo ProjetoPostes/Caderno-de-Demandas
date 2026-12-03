@@ -1,3 +1,4 @@
+import { normalizarNumeroObra, pareceCpf, trechoCpf, variantesCpf } from "@/lib/normalizacaoBusca";
 import { useMemo } from "react";
 import { buscarFiltrosRpc } from "@/hooks/useValoresColunas";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -200,7 +201,8 @@ export function useDecisoesPrioritario() {
 }
 
 export async function prepararConsultaPrioritarios(search = "", filters?: FiltrosTabela) {
-  const { obra, ...demaisFiltros } = filters ?? {};
+  const { obra, cpf_corrigido: cpfFiltro, ...demaisFiltros } = filters ?? {};
+  const cpfTexto = typeof cpfFiltro === "string" ? cpfFiltro.trim() : "";
   const obraTexto = typeof obra === "string" ? obra : "";
   let clientesDaObra: string | null = null;
   if (obraTexto.trim()) {
@@ -208,7 +210,7 @@ export async function prepararConsultaPrioritarios(search = "", filters?: Filtro
       supabase.from("caderno")
         .select("id_os,id_cliente,cliente:id_cliente(cpf),obra:id_obra!inner(num_obra)", head ? { count: "exact", head: true } : {})
         .is("deleted_at", null)
-        .eq("obra.num_obra", obraTexto.trim())
+        .eq("obra.num_obra", normalizarNumeroObra(obraTexto))
         .order("id_os", { ascending: true }));
     clientesDaObra = expressaoClientesDaObra(registros);
     if (!clientesDaObra) return null;
@@ -219,7 +221,13 @@ export async function prepararConsultaPrioritarios(search = "", filters?: Filtro
     let q = supabase.from("prioritario").select("*", opcoes);
     if (search.trim()) {
       const s = search.trim();
-      q = q.or(`nome.ilike.%${s}%,cpf_corrigido.ilike.%${s}%,observacao.ilike.%${s}%`);
+      const partes = [`nome.ilike.%${s}%`, `cpf_corrigido.ilike.%${s}%`, `observacao.ilike.%${s}%`];
+      if (pareceCpf(s)) partes.push(`cpf_corrigido.ilike.%${trechoCpf(s)}%`);
+      q = q.or(partes.join(","));
+    }
+    if (cpfTexto) {
+      const vs = variantesCpf(cpfTexto);
+      q = vs.length ? q.in("cpf_corrigido", vs) : q.eq("cpf_corrigido", cpfTexto);
     }
     if (clientesDaObra) q = q.or(clientesDaObra);
     return aplicarFiltrosPrioritarios(q, demaisFiltros);
