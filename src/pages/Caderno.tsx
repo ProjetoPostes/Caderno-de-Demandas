@@ -36,6 +36,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { exportToExcel } from "@/lib/excelUtils";
 import { toast } from "sonner";
 import { DemandaDetailDialog } from "@/components/DemandaDetailDialog";
+import { MultiSelectFilter } from "@/components/tables/MultiSelectFilter";
 import { OsSelectionDialog } from "@/components/OsSelectionDialog";
 import { EnviarOsObrasDialog } from "@/components/EnviarOsObrasDialog";
 import { BulkEditCadernoDialog } from "@/components/BulkEditCadernoDialog";
@@ -100,26 +101,35 @@ const PENDENCIAS = [
   { value: "casa", label: "Casa" },
 ];
 
+function lerFiltroMulti(chave: string): string[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(chave) ?? "[]");
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Caderno() {
   const { data, isLoading, updateCaderno, bulkUpdateCaderno, isBulkUpdating } = useCaderno();
   const navigate = useNavigate();
   const { canEdit, isAdmin, isOperadorChefe } = useUserRole();
   const canEditPrioridade = isAdmin || isOperadorChefe;
   const [search, setSearch] = useState(() => sessionStorage.getItem("caderno:search") ?? "");
-  const [filterStatus, setFilterStatus] = useState<string>(() => sessionStorage.getItem("caderno:filterStatus") ?? "all");
-  const [filterRegional, setFilterRegional] = useState<string>(() => sessionStorage.getItem("caderno:filterRegional") ?? "all");
-  const [filterTranche, setFilterTranche] = useState<string>(() => sessionStorage.getItem("caderno:filterTranche") ?? "all");
-  const [filterTipoCarta, setFilterTipoCarta] = useState<string>(() => sessionStorage.getItem("caderno:filterTipoCarta") ?? "all");
+  const [filterStatus, setFilterStatus] = useState<string[]>(() => lerFiltroMulti("caderno:filterStatus"));
+  const [filterRegional, setFilterRegional] = useState<string[]>(() => lerFiltroMulti("caderno:filterRegional"));
+  const [filterTranche, setFilterTranche] = useState<string[]>(() => lerFiltroMulti("caderno:filterTranche"));
+  const [filterTipoCarta, setFilterTipoCarta] = useState<string[]>(() => lerFiltroMulti("caderno:filterTipoCarta"));
   const [filterObra, setFilterObra] = useState<string>(() => sessionStorage.getItem("caderno:filterObra") ?? "");
-  const [filterPendencia, setFilterPendencia] = useState<string>(() => sessionStorage.getItem("caderno:filterPendencia") ?? "all");
+  const [filterPendencia, setFilterPendencia] = useState<string[]>(() => lerFiltroMulti("caderno:filterPendencia"));
 
   useEffect(() => {
     sessionStorage.setItem("caderno:search", search);
-    sessionStorage.setItem("caderno:filterStatus", filterStatus);
-    sessionStorage.setItem("caderno:filterRegional", filterRegional);
-    sessionStorage.setItem("caderno:filterTranche", filterTranche);
-    sessionStorage.setItem("caderno:filterTipoCarta", filterTipoCarta);
-    sessionStorage.setItem("caderno:filterPendencia", filterPendencia);
+    sessionStorage.setItem("caderno:filterStatus", JSON.stringify(filterStatus));
+    sessionStorage.setItem("caderno:filterRegional", JSON.stringify(filterRegional));
+    sessionStorage.setItem("caderno:filterTranche", JSON.stringify(filterTranche));
+    sessionStorage.setItem("caderno:filterTipoCarta", JSON.stringify(filterTipoCarta));
+    sessionStorage.setItem("caderno:filterPendencia", JSON.stringify(filterPendencia));
     sessionStorage.setItem("caderno:filterObra", filterObra);
   }, [filterObra, search, filterStatus, filterRegional, filterTranche, filterTipoCarta, filterPendencia]);
   const { data: analisesAtuais } = useAnalisesAtuaisPendencias();
@@ -166,26 +176,26 @@ export default function Caderno() {
           item.numcpf?.includes(search)
       );
     }
-    if (filterStatus !== "all") {
-      result = result.filter((item) => item.status === filterStatus);
+    if (filterStatus.length) {
+      result = result.filter((item) => filterStatus.includes(String(item.status ?? "")));
     }
-    if (filterRegional !== "all") {
-      result = result.filter((item) => item.regional === filterRegional);
+    if (filterRegional.length) {
+      result = result.filter((item) => filterRegional.includes(String(item.regional ?? "")));
     }
     if (filterObra) {
       result = result.filter((item) => String(item.numobra ?? "").toLowerCase().includes(filterObra.toLowerCase()));
     }
-    if (filterTranche !== "all") {
-      result = result.filter((item) => item.tranche === filterTranche);
+    if (filterTranche.length) {
+      result = result.filter((item) => filterTranche.includes(String(item.tranche ?? "")));
     }
-    if (filterTipoCarta !== "all") {
-      result = result.filter((item) => item.tipo_carta_enviada === filterTipoCarta);
+    if (filterTipoCarta.length) {
+      result = result.filter((item) => filterTipoCarta.includes(String(item.tipo_carta_enviada ?? "")));
     }
-    if (filterPendencia !== "all") {
+    if (filterPendencia.length) {
       result = result.filter((item) => {
         const a = analisesPorOs.get(item.id);
         if (!a) return true; // sem análise: tudo pendente
-        switch (filterPendencia) {
+        return filterPendencia.some((pend) => { switch (pend) {
           case "municipio": return a.validacao_municipio === null;
           case "cpf": return a.validacao_cpf === null;
           case "enquadramento":
@@ -195,7 +205,7 @@ export default function Caderno() {
           case "consumidor": return a.nome_consumidor_validado === null;
           case "casa": return !a.casa;
           default: return true;
-        }
+        } });
       });
     }
     return result;
@@ -213,11 +223,11 @@ export default function Caderno() {
 
   const clearFilters = () => {
     setSearch("");
-    setFilterStatus("all");
-    setFilterRegional("all");
-    setFilterTranche("all");
-    setFilterTipoCarta("all");
-    setFilterPendencia("all");
+    setFilterStatus([]);
+    setFilterRegional([]);
+    setFilterTranche([]);
+    setFilterTipoCarta([]);
+    setFilterPendencia([]);
     setFilterObra("");
     setCurrentPage(1);
   };
@@ -354,41 +364,11 @@ export default function Caderno() {
                 <Input placeholder="Buscar por OS, Nome ou CPF..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
               </div>
               <Input className="w-[150px]" aria-label="Nº Obra" placeholder="Nº Obra" value={filterObra} onChange={e => { setFilterObra(e.target.value); setCurrentPage(1); }} />
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos Status</SelectItem>
-                  {statuses.map((s) => (<SelectItem key={s} value={s!}>{s}</SelectItem>))}
-                </SelectContent>
-              </Select>
-              <Select value={filterRegional} onValueChange={setFilterRegional}>
-                <SelectTrigger className="w-[150px]"><SelectValue placeholder="Regional" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas Regionais</SelectItem>
-                  {regionais.map((r) => (<SelectItem key={r} value={r!}>{r}</SelectItem>))}
-                </SelectContent>
-              </Select>
-              <Select value={filterTranche} onValueChange={setFilterTranche}>
-                <SelectTrigger className="w-[150px]"><SelectValue placeholder="Tranche" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas Tranches</SelectItem>
-                  {tranches.map((t) => (<SelectItem key={t} value={t!}>{t}</SelectItem>))}
-                </SelectContent>
-              </Select>
-              <Select value={filterTipoCarta} onValueChange={setFilterTipoCarta}>
-                <SelectTrigger className="w-[150px]"><SelectValue placeholder="Tipo Carta" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos Tipos Carta</SelectItem>
-                  {tiposCartas.map((t) => (<SelectItem key={t} value={t!}>{t}</SelectItem>))}
-                </SelectContent>
-              </Select>
-              <Select value={filterPendencia} onValueChange={setFilterPendencia}>
-                <SelectTrigger className="w-[190px]"><SelectValue placeholder="Pendente de validação" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas validações</SelectItem>
-                  {PENDENCIAS.map((p) => (<SelectItem key={p.value} value={p.value}>Pendente: {p.label}</SelectItem>))}
-                </SelectContent>
-              </Select>
+              <MultiSelectFilter label="Status" opcoes={statuses.map((v) => ({ value: String(v), label: String(v) }))} valor={filterStatus} onChange={(v) => { setFilterStatus(v); setCurrentPage(1); }} />
+              <MultiSelectFilter label="Regional" opcoes={regionais.map((v) => ({ value: String(v), label: String(v) }))} valor={filterRegional} onChange={(v) => { setFilterRegional(v); setCurrentPage(1); }} />
+              <MultiSelectFilter label="Tranche" opcoes={tranches.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTranche} onChange={(v) => { setFilterTranche(v); setCurrentPage(1); }} />
+              <MultiSelectFilter label="Tipo Carta" opcoes={tiposCartas.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTipoCarta} onChange={(v) => { setFilterTipoCarta(v); setCurrentPage(1); }} />
+              <MultiSelectFilter label="Pendente de validação" opcoes={PENDENCIAS.map((p) => ({ value: p.value, label: `Pendente: ${p.label}` }))} valor={filterPendencia} onChange={(v) => { setFilterPendencia(v); setCurrentPage(1); }} />
               <Button variant="outline" size="icon" onClick={clearFilters}><X className="h-4 w-4" /></Button>
               <Button variant="outline" onClick={handleExport}><Download className="h-4 w-4 mr-2" />Exportar</Button>
               {selectedItems.length > 0 && (

@@ -62,13 +62,16 @@ type PrioritarioRowExt = Prioritario & {
 
 // Contagens apenas para exibição (derivadas dos registros existentes)
 function usePrioritariosKpis(search = "", filters: FiltrosTabela = {}) {
-  const ativos = Object.fromEntries(Object.entries(filters).filter(([, v]) => !!v));
+  const ativos = Object.fromEntries(Object.entries(filters).filter(([, v]) => Array.isArray(v) ? v.length > 0 : !!v));
+  const temMulti = Object.values(ativos).some(Array.isArray);
   const filtrado = !!search.trim() || Object.keys(ativos).length > 0;
   return useQuery({
     queryKey: ["prioritarios-kpis", search, ativos],
     placeholderData: (anterior) => anterior,
     queryFn: async () => {
-      const rapido = filtrado
+      const rapido = temMulti
+        ? { data: null, error: true }
+        : filtrado
         ? await (supabase.rpc as any)("get_kpis_prioritarios_filtrados", {
             p_busca: search.trim() || null,
             p_filtros: ativos,
@@ -341,8 +344,8 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
         filterSource={{ tabela: "prioritario", chave: "id" }}
         columnFilters={[
           { field: "controle", label: "Controle", type: "text" },
-          { field: "tranche", label: "Tranche" },
-          { field: "alocacao", label: "Alocação" },
+          { field: "tranche", label: "Tranche", multiSelect: true },
+          { field: "alocacao", label: "Alocação", multiSelect: true },
           { field: "obra", label: "Obra", placeholder: "Nº da obra", type: "text" },
           { field: "cpf_corrigido", label: "CPF Corrigido", type: "text" },
           { field: "nome_correto", label: "Nome correto", options: [
@@ -362,8 +365,8 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
             { value: FILTRO_PREENCHIDO, label: "Preenchido" },
             { value: FILTRO_EM_BRANCO, label: "Vazio" },
           ] },
-          { field: "decisao", label: "Decisão" },
-          { field: "Responsável", label: "Responsável", options: [...responsaveis, { value: FILTRO_NULO, label: "Sem responsável" }] },
+          { field: "decisao", label: "Decisão", multiSelect: true },
+          { field: "Responsável", label: "Responsável", options: [...responsaveis, { value: FILTRO_NULO, label: "Sem responsável" }], multiSelect: true },
         ]}
         extraFilters={
           <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2 text-xs">

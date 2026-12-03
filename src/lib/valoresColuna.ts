@@ -61,7 +61,11 @@ export function aplicarFiltroColuna<Q extends ConsultaFiltro<Q>>(
   }
   const reais = valores.filter((v) => v !== FILTRO_NULO).map(valorRealDoFiltro);
   if (reais.length === 0) return q.is(campo, null);
-  // "Não informado" junto de outros valores exigiria um OR; os seletores que
-  // oferecem múltipla escolha não listam essa opção.
+  const comOr = q as Q & { or?: (f: string) => Q };
+  if (reais.length < valores.length && comOr.or) {
+    const lista = reais.map((v) => `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`).join(",");
+    const col = /^[a-z_][a-z0-9_]*$/.test(campo) ? campo : `"${campo}"`;
+    return comOr.or(`${col}.is.null,${col}.in.(${lista})`);
+  }
   return q.in ? q.in(campo, reais) : q.eq(campo, reais[0]);
 }
