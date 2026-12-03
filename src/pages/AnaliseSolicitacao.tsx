@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, ExternalLink, Globe, Loader2, MapPin, Save, XCircle, MinusCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Download, ExternalLink, Globe, Loader2, MapPin, Save, XCircle, MinusCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +30,8 @@ import {
 import { CopyableInput } from "@/components/CopyableInput";
 import { supabase } from "@/integrations/supabase/client";
 import { maskCpf } from "@/lib/cpfMask";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { registrosComCoordenadas, type RegistroPrioritarioCoord } from "@/lib/coordenadasPrioritario";
 import { rotaObra } from "@/lib/rotas";
 import { fmtCoord } from "@/lib/coords";
 import { distanciaMetros, localizarCoordenadas, validarTipoCoordenada } from "@/lib/analiseCoordenadas";
@@ -210,6 +212,25 @@ export default function AnaliseSolicitacao() {
       .then(({ data }) => { if (ativo) setCoordPrioritario(((data as { latitude: unknown; longitude: unknown }[] | null)?.[0]) ?? null); });
     return () => { ativo = false; };
   }, [cpfCliente]);
+  const [opcoesCoordPrio, setOpcoesCoordPrio] = useState<RegistroPrioritarioCoord[] | null>(null);
+  const [buscandoCoordPrio, setBuscandoCoordPrio] = useState(false);
+  const aplicarCoordPrio = (r: RegistroPrioritarioCoord) => {
+    setForm((f) => ({ ...f, tipo_coordenada: "graus_decimais", coordenada_x_solicitacao: r.latitude, coordenada_y_solicitacao: r.longitude }));
+    setDirty(true);
+    setOpcoesCoordPrio(null);
+    toast.success("Coordenadas preenchidas a partir do Prioritário. Revise antes de salvar.");
+  };
+  const importarCoordPrio = async () => {
+    if (!cpfCliente) { toast.warning("Cliente sem CPF para buscar no Prioritário."); return; }
+    setBuscandoCoordPrio(true);
+    const { data, error } = await supabase.from("prioritario").select("*").eq("cpf_corrigido", cpfCliente);
+    setBuscandoCoordPrio(false);
+    if (error) { toast.error("Não foi possível consultar o Prioritário."); return; }
+    const regs = registrosComCoordenadas((data ?? []) as Record<string, unknown>[]);
+    if (regs.length === 0) toast.warning("Não há coordenadas preenchidas no Prioritário para este cliente.");
+    else if (regs.length === 1) aplicarCoordPrio(regs[0]);
+    else setOpcoesCoordPrio(regs);
+  };
   const [distanciaPrioritario, setDistanciaPrioritario] = useState<string | null>(null);
   const calcularDistanciaPrioritario = () => {
     try {
@@ -734,6 +755,28 @@ export default function AnaliseSolicitacao() {
               </div>
               <div><Label htmlFor="coordenada-x">Coordenada X (solicitação)</Label><Input id="coordenada-x" value={form.coordenada_x_solicitacao} onChange={(e) => set("coordenada_x_solicitacao", e.target.value)} inputMode="decimal" /></div>
               <div><Label htmlFor="coordenada-y">Coordenada Y (solicitação)</Label><Input id="coordenada-y" value={form.coordenada_y_solicitacao} onChange={(e) => set("coordenada_y_solicitacao", e.target.value)} inputMode="decimal" /></div>
+              <div className="col-span-2 -mt-1">
+                <Button type="button" variant="secondary" size="sm" className="h-7 text-xs" onClick={importarCoordPrio} disabled={buscandoCoordPrio}>
+                  {buscandoCoordPrio ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}Usar coordenadas do Prioritário
+                </Button>
+                <Dialog open={!!opcoesCoordPrio} onOpenChange={(o) => !o && setOpcoesCoordPrio(null)}>
+                  <DialogContent className="max-w-lg">
+                    <DialogHeader>
+                      <DialogTitle>Escolha a coordenada</DialogTitle>
+                      <DialogDescription>Este cliente aparece mais de uma vez no Prioritário. Qual coordenada deseja usar?</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+                      {opcoesCoordPrio?.map((r) => (
+                        <button key={r.id} type="button" onClick={() => aplicarCoordPrio(r)} className="w-full rounded-md border p-3 text-left text-xs hover:bg-muted">
+                          <div className="font-medium">{r.tranche ?? "Sem tranche"}{r.municipio ? ` · ${r.municipio}` : ""}</div>
+                          {r.endereco && <div className="text-muted-foreground">{r.endereco}</div>}
+                          <div className="mt-1 font-mono">{r.latitude}, {r.longitude}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
               <div className="col-span-2 flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => abrirCoordenadas("earth")}>
                   <Globe className="mr-2 h-4 w-4" />Abrir no Google Earth

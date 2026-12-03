@@ -33,3 +33,4 @@
 - Demand deadline banner counts via tested pure helper `src/lib/alertaPrazoDemandas.ts` from existing `useDemandas` data; dismissal is session-only, no schema change.
 - ODS linking in work validation uses tested helper `src/lib/vinculoOds.ts` and writes `ods.id_obra` plus `obra.ods/status_ods` immediately on Vincular; keeps the conflict rule testable and the save whitelist unchanged.
 - Minhas Demandas is a status Kanban using native HTML5 drag; drop rules live in tested `src/lib/quadroDemandas.ts` and every drop goes through the existing status confirmation, so completing still updates the work's responsável.
+- Importing OS coordinates from Prioritário uses tested `src/lib/coordenadasPrioritario.ts` (plain latitude/longitude, any validation state); fills the form only and never sets 'Coordenadas conferidas'.
