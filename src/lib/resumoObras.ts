@@ -1,25 +1,56 @@
+import {
+  CAMPO_TRANCHE,
+  combinacoesDeFiltros,
+  type CombinacaoFiltros,
+  type DirecaoOrdenacao,
+  type FiltrosTabela,
+} from "@/lib/filtrosMulti";
+
 export interface FiltrosResumoObras {
   search?: string;
-  filters?: Record<string, string | undefined>;
+  filters?: FiltrosTabela;
 }
 
-export function parametrosObras(
-  { search = "", filters }: FiltrosResumoObras,
+/**
+ * Parâmetros da RPC para uma combinação de filtros. A tranche vai no parâmetro
+ * próprio, porque dentro de p_filters a RPC a ignora.
+ */
+export function parametrosDaCombinacao(
+  { tranche, filtros }: CombinacaoFiltros,
+  search = "",
   page = 1,
   pageSize = 20,
   sortField = "num_obra",
-  sortDir: "asc" | "desc" = "asc",
+  sortDir: DirecaoOrdenacao = "asc",
 ) {
-  const { tranche, ...outrosFiltros } = filters ?? {};
   return {
     p_tranche: tranche?.trim() || null,
     p_search: search.trim() || null,
-    p_filters: outrosFiltros,
+    p_filters: filtros,
     p_page: page,
     p_page_size: pageSize,
     p_sort_field: sortField,
     p_sort_dir: sortDir,
   };
+}
+
+/**
+ * Parâmetros para um filtro com no máximo uma opção por campo.
+ * Seleções múltiplas exigem `combinacoesOuErro` + `parametrosDaCombinacao`.
+ */
+export function parametrosObras(
+  { search = "", filters }: FiltrosResumoObras,
+  page = 1,
+  pageSize = 20,
+  sortField = "num_obra",
+  sortDir: DirecaoOrdenacao = "asc",
+) {
+  const combinacoes = combinacoesDeFiltros(filters ?? {}, CAMPO_TRANCHE);
+  if (!combinacoes) throw new Error("Selecione menos opções ao mesmo tempo para ver as obras.");
+  if (combinacoes.length > 1) {
+    throw new Error("Filtros com mais de uma opção exigem a consulta combinada das obras.");
+  }
+  return parametrosDaCombinacao(combinacoes[0], search, page, pageSize, sortField, sortDir);
 }
 
 export interface ObraResumoFonte {

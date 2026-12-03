@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { buscarTodos } from "@/lib/buscarTodos";
-import { parametrosObras } from "@/lib/resumoObras";
+import { listarObrasFiltradas } from "@/lib/obrasFiltradas";
+import type { FiltrosTabela } from "@/lib/filtrosMulti";
 import { aplicarFiltroColuna } from "@/lib/valoresColuna";
 import { aplicarFiltrosPrioritarios, expressaoClientesDaObra, type ClienteDaObra } from "@/lib/filtrosPrioritarios";
 import type { Obra, Localidade, Prioritario, historico_os } from "@/types/database";
@@ -22,7 +23,7 @@ export interface ListParams {
   search?: string;
   sortField?: string;
   sortDir?: SortDir;
-  filters?: Record<string, string | undefined>;
+  filters?: FiltrosTabela;
 }
 
 interface Paged<T> {
@@ -32,7 +33,7 @@ interface Paged<T> {
 
 function applyFilters(
   q: ReturnType<typeof supabase.from> extends infer R ? any : any,
-  filters?: Record<string, string | undefined>,
+  filters?: FiltrosTabela,
 ) {
   if (!filters) return q;
   for (const [k, v] of Object.entries(filters)) {
@@ -46,12 +47,8 @@ export function useObras(params: ListParams = {}) {
   const { page = 1, pageSize = 20, search = "", sortField = "num_obra", sortDir = "asc", filters } = params;
   return useQuery({
     queryKey: ["obras", { page, pageSize, search, sortField, sortDir, filters }],
-    queryFn: async (): Promise<Paged<Obra>> => {
-      const { data, error } = await supabase.rpc("get_obras_filtradas", parametrosObras({ search, filters }, page, pageSize, sortField, sortDir));
-      if (error) throw error;
-      const resultado = data as Paged<Obra> | null;
-      return { rows: resultado?.rows ?? [], total: resultado?.total ?? 0 };
-    },
+    queryFn: async (): Promise<Paged<Obra>> =>
+      listarObrasFiltradas<Obra>({ search, filters, sortField, sortDir }, page, pageSize),
   });
 }
 
@@ -202,15 +199,16 @@ export function useDecisoesPrioritario() {
   return useValoresDistintosPrioritario("decisao", "decisao");
 }
 
-export async function prepararConsultaPrioritarios(search = "", filters?: Record<string, string | undefined>) {
+export async function prepararConsultaPrioritarios(search = "", filters?: FiltrosTabela) {
   const { obra, ...demaisFiltros } = filters ?? {};
+  const obraTexto = typeof obra === "string" ? obra : "";
   let clientesDaObra: string | null = null;
-  if (obra?.trim()) {
+  if (obraTexto.trim()) {
     const registros = await buscarTodos<ClienteDaObra>((head) =>
       supabase.from("caderno")
         .select("id_os,id_cliente,cliente:id_cliente(cpf),obra:id_obra!inner(num_obra)", head ? { count: "exact", head: true } : {})
         .is("deleted_at", null)
-        .eq("obra.num_obra", obra.trim())
+        .eq("obra.num_obra", obraTexto.trim())
         .order("id_os", { ascending: true }));
     clientesDaObra = expressaoClientesDaObra(registros);
     if (!clientesDaObra) return null;

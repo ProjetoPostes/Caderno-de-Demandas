@@ -1,4 +1,5 @@
 import { aplicarFiltroColuna, aplicarFiltroPreenchimento } from "./valoresColuna";
+import type { FiltrosTabela } from "./filtrosMulti";
 
 export type ClienteDaObra = { id_cliente: number | null; cliente: { cpf: string | null } | null };
 
@@ -26,10 +27,10 @@ export function expressaoClientesDaObra(registros: ClienteDaObra[]): string | nu
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function aplicarFiltrosPrioritarios(q: any, filtros: Record<string, string | undefined>) {
+export function aplicarFiltrosPrioritarios(q: any, filtros: FiltrosTabela) {
   for (const [campo, valor] of Object.entries(filtros)) {
     if (["nome_correto", "cpf_correto", "nome_cliente_ligado"].includes(campo)) {
-      q = aplicarFiltroPreenchimento(q, campo, valor);
+      q = aplicarFiltroPreenchimento(q, campo, typeof valor === "string" ? valor : undefined);
     } else {
       q = aplicarFiltroColuna(q, campo, valor);
     }

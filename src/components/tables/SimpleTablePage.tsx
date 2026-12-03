@@ -12,7 +12,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserMenu } from "@/components/UserMenu";
 import { cn } from "@/lib/utils";
 import type { OpcaoColuna } from "@/lib/valoresColuna";
+import type { ValorFiltro } from "@/lib/filtrosMulti";
 import { useValoresColunas, type FonteFiltros } from "@/hooks/useValoresColunas";
+import { MultiSelectFilter } from "@/components/tables/MultiSelectFilter";
 import {
   Select,
   SelectContent,
@@ -36,6 +38,8 @@ export interface ColumnFilter {
   placeholder?: string;
   type?: "text" | "select";
   options?: (string | OpcaoColuna)[];
+  /** Permite marcar mais de uma opção ao mesmo tempo. */
+  multiSelect?: boolean;
 }
 
 interface Props<T> {
@@ -55,8 +59,8 @@ interface Props<T> {
   // column filters
   columnFilters?: ColumnFilter[];
   filterSource?: FonteFiltros;
-  filterValues?: Record<string, string>;
-  onFilterChange?: (field: string, value: string) => void;
+  filterValues?: Record<string, ValorFiltro>;
+  onFilterChange?: (field: string, value: ValorFiltro) => void;
 
   // sort
   sortField?: string;
@@ -155,6 +159,18 @@ export function SimpleTablePage<T>({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {columnFilters.map((f) => {
                 const opcoes = f.options?.map(value => typeof value === "string" ? { value, label: value } : value) ?? valoresColunas?.[f.field] ?? [];
+                if (f.type !== "text" && f.multiSelect && (filterSource || f.options !== undefined)) {
+                  return (
+                    <MultiSelectFilter
+                      key={f.field}
+                      label={f.label}
+                      opcoes={opcoes}
+                      valor={filterValues?.[f.field]}
+                      carregando={carregandoFiltros && f.options === undefined}
+                      onChange={(v) => onFilterChange?.(f.field, v)}
+                    />
+                  );
+                }
                 if (f.type !== "text" && (filterSource || f.options !== undefined)) {
                   const val = filterValues?.[f.field] ?? "";
                   return (

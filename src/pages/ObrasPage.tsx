@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useResumoObras } from "@/hooks/useResumoObras";
 import { SimpleTablePage, type SortDir } from "@/components/tables/SimpleTablePage";
 import { useObras, useObraOsCounts, useTranchesCaderno } from "@/hooks/useTabelasOperacionais";
+import type { ValorFiltro } from "@/lib/filtrosMulti";
 import type { Obra } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -19,7 +20,7 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
     try { return JSON.parse(sessionStorage.getItem("obras:estado") ?? "{}"); } catch { return {}; }
   }, []);
   const [search, setSearch] = useState<string>(salvo.search ?? "");
-  const [filters, setFilters] = useState<Record<string, string>>(salvo.filters ?? {});
+  const [filters, setFilters] = useState<Record<string, ValorFiltro>>(salvo.filters ?? {});
   const [sortField, setSortField] = useState<string>(salvo.sortField ?? "num_obra");
   const [sortDir, setSortDir] = useState<SortDir>(salvo.sortDir ?? "asc");
   const [page, setPage] = useState<number>(salvo.page ?? 1);
@@ -30,7 +31,7 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
   const filtrosAtraso = useDebounce(filters, 350);
 
   const { data: tranchesOpcoes } = useTranchesCaderno();
-  const { data, isLoading } = useObras({ page, pageSize: PAGE_SIZE, search: buscaAtraso, sortField, sortDir, filters: filtrosAtraso });
+  const { data, isLoading, isError: erroObras, error: erroDeObras, refetch: recarregarObras } = useObras({ page, pageSize: PAGE_SIZE, search: buscaAtraso, sortField, sortDir, filters: filtrosAtraso });
   const resumo = useResumoObras({ search: buscaAtraso, filters: filtrosAtraso });
   const atualizando = search !== buscaAtraso || filters !== filtrosAtraso || resumo.isFetching;
   const rows = data?.rows ?? [];
@@ -99,6 +100,10 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
               Não foi possível carregar os totais das obras.
               <Button variant="outline" size="sm" onClick={() => resumo.refetch()}>Tentar novamente</Button>
             </div>}
+            {erroObras && !atualizando && <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+              {erroDeObras?.message ?? "Não foi possível listar as obras."}
+              <Button variant="outline" size="sm" onClick={() => recarregarObras()}>Tentar novamente</Button>
+            </div>}
           </div>
         }
         page={page}
@@ -110,14 +115,14 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
         filterSource={{ tabela: "obra", chave: "id_obra", incluirVazios: false }}
         columnFilters={[
           { field: "num_obra", label: "Num Obra", type: "text" },
-          { field: "status", label: "Status" },
-          { field: "status_unificado", label: "Status unificado" },
-          { field: "tranche", label: "Tranche", options: tranchesOpcoes ?? [] },
-          { field: "analise_obra", label: "Analise" },
-          { field: "cadastro_enbpar", label: "EnbPar" },
-          { field: "etapa", label: "Etapa" },
+          { field: "status", label: "Status", multiSelect: true },
+          { field: "status_unificado", label: "Status unificado", multiSelect: true },
+          { field: "tranche", label: "Tranche", options: tranchesOpcoes ?? [], multiSelect: true },
+          { field: "analise_obra", label: "Analise", multiSelect: true },
+          { field: "cadastro_enbpar", label: "EnbPar", multiSelect: true },
+          { field: "etapa", label: "Etapa", multiSelect: true },
           { field: "ods", label: "ODS", type: "text" },
-          { field: "status_ods", label: "Status ODS" },
+          { field: "status_ods", label: "Status ODS", multiSelect: true },
         ]}
         filterValues={filters}
         onFilterChange={(f, v) => { setFilters((p) => ({ ...p, [f]: v })); setPage(1); }}

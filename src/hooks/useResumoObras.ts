@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { buscarTodos } from "@/lib/buscarTodos";
+import { combinacoesOuErro, listarTodasObrasFiltradas } from "@/lib/obrasFiltradas";
 import {
-  obrasFiltradasParaResumo, parametrosObras, somarResumoObras,
+  obrasFiltradasParaResumo, parametrosDaCombinacao, somarResumoObras,
   type FiltrosResumoObras, type ObraResumoFonte,
 } from "@/lib/resumoObras";
 
@@ -11,30 +12,41 @@ export function useResumoObras(params: FiltrosResumoObras) {
     queryKey: ["obras", "resumo", params],
     staleTime: 60_000,
     queryFn: async () => {
-      // Caminho rápido: agregação direta no banco.
-      const { tranche, ...outros } = params.filters ?? {};
-      const rapido = await supabase.rpc("get_resumo_obras", {
-        p_tranche: tranche?.trim() || null,
-        p_search: params.search?.trim() || null,
-        p_filters: outros,
-      });
-      if (!rapido.error && rapido.data) {
-        const r = (Array.isArray(rapido.data) ? rapido.data[0] : rapido.data) as Record<string, unknown> | undefined;
-        if (r) {
-          const n = (v: unknown) => Number(v) || 0;
-          return {
-            numeroObras: n(r.numero_obras ?? r.total_obras ?? r.total ?? r.count),
-            valorOrcado: n(r.valor_orcado ?? r.total_orcado),
-            valorRealizado: n(r.valor_realizado ?? r.total_realizado),
-          };
+      const combinacoes = combinacoesOuErro(params.filters);
+      let obras: ObraResumoFonte[];
+
+      if (combinacoes.length === 1) {
+        // Caminho rápido: agregação direta no banco.
+        const { tranche, filtros } = combinacoes[0];
+        const rapido = await supabase.rpc("get_resumo_obras", {
+          p_tranche: tranche?.trim() || null,
+          p_search: params.search?.trim() || null,
+          p_filters: filtros,
+        });
+        if (!rapido.error && rapido.data) {
+          const r = (Array.isArray(rapido.data) ? rapido.data[0] : rapido.data) as Record<string, unknown> | undefined;
+          if (r) {
+            const n = (v: unknown) => Number(v) || 0;
+            return {
+              numeroObras: n(r.numero_obras ?? r.total_obras ?? r.total ?? r.count),
+              valorOrcado: n(r.valor_orcado ?? r.total_orcado),
+              valorRealizado: n(r.valor_realizado ?? r.total_realizado),
+            };
+          }
         }
+        obras = await obrasFiltradasParaResumo(async (page, pageSize) => {
+          const { data, error } = await supabase.rpc("get_obras_filtradas",
+            parametrosDaCombinacao(combinacoes[0], params.search ?? "", page, pageSize, "id_obra"));
+          if (error) throw error;
+          const resultado = data as { rows: ObraResumoFonte[]; total: number } | null;
+          return { rows: resultado?.rows ?? [], total: resultado?.total ?? 0 };
+        });
+      } else {
+        // Várias opções marcadas: a soma usa a união de todas as combinações.
+        obras = await listarTodasObrasFiltradas<ObraResumoFonte>({
+          search: params.search, filters: params.filters,
+        });
       }
-      const obras = await obrasFiltradasParaResumo(async (page, pageSize) => {
-        const { data, error } = await supabase.rpc("get_obras_filtradas", parametrosObras(params, page, pageSize, "id_obra"));
-        if (error) throw error;
-        const resultado = data as { rows: ObraResumoFonte[]; total: number } | null;
-        return { rows: resultado?.rows ?? [], total: resultado?.total ?? 0 };
-      });
 
       // Algumas versões da RPC retornam apenas as colunas da listagem.
       // Completa os valores com leituras da obra, sem mudar a seleção feita pela RPC.

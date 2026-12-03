@@ -25,6 +25,8 @@ export function valoresUnicosColuna(valores: unknown[], incluirVazios = true): O
 interface ConsultaFiltro<Q> {
   eq: (campo: string, valor: string) => Q;
   is: (campo: string, valor: null) => Q;
+  /** Presente nas consultas do Supabase; usada quando o filtro tem mais de uma opção. */
+  in?: (campo: string, valores: readonly string[]) => Q;
 }
 
 interface ConsultaPreenchimento<Q> {
@@ -40,8 +42,26 @@ export function aplicarFiltroPreenchimento<Q extends ConsultaPreenchimento<Q>>(q
   return q;
 }
 
-export function aplicarFiltroColuna<Q extends ConsultaFiltro<Q>>(q: Q, campo: string, valor?: string): Q {
-  if (!valor) return q;
-  if (valor === FILTRO_NULO) return q.is(campo, null);
-  return q.eq(campo, valor === FILTRO_VAZIO ? "" : valor);
+/** Valor real do banco: "Não informado" e "Vazio" viram predicados, não texto. */
+function valorRealDoFiltro(valor: string): string {
+  return valor === FILTRO_VAZIO ? "" : valor;
+}
+
+export function aplicarFiltroColuna<Q extends ConsultaFiltro<Q>>(
+  q: Q,
+  campo: string,
+  valor?: string | string[],
+): Q {
+  const valores = Array.isArray(valor) ? valor.filter(Boolean) : valor ? [valor] : [];
+  if (valores.length === 0) return q;
+  if (valores.length === 1) {
+    const unico = valores[0];
+    if (unico === FILTRO_NULO) return q.is(campo, null);
+    return q.eq(campo, valorRealDoFiltro(unico));
+  }
+  const reais = valores.filter((v) => v !== FILTRO_NULO).map(valorRealDoFiltro);
+  if (reais.length === 0) return q.is(campo, null);
+  // "Não informado" junto de outros valores exigiria um OR; os seletores que
+  // oferecem múltipla escolha não listam essa opção.
+  return q.in ? q.in(campo, reais) : q.eq(campo, reais[0]);
 }
