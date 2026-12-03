@@ -8,6 +8,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useLocalidades, useLocalidadeMutations } from "@/hooks/useTabelasOperacionais";
+import type { ValorFiltro } from "@/lib/filtrosMulti";
 import { useUserRole } from "@/hooks/useUserRole";
 import { localidadeSchema, type LocalidadeFormData } from "@/lib/schemas/operacionais";
 import type { Localidade } from "@/types/database";
@@ -17,7 +18,7 @@ const PAGE_SIZE = 20;
 export default function LocalidadesPage({ standalone = false }: { standalone?: boolean }) {
   const { canEdit } = useUserRole();
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Record<string, ValorFiltro>>({});
   const [sortField, setSortField] = useState("nome_lcd");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [page, setPage] = useState(1);

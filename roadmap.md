@@ -48,3 +48,5 @@
 - [x] Selo "Luz para Todos" fixo no canto inferior direito do MainHub, com ícone do app gerado a partir da mesma logo; tamanho reduzido no celular.
 
 - [x] Cabeçalho do MainHub com a logo Energisa (PNG transparente) no lugar do texto "Inteligência LPT"; selo Luz para Todos sem fundo, direto sobre a tela.
+
+- [x] Permitir marcar mais de uma opção nos filtros da tabela de Obras (ex.: 9ª e 10ª Tranche juntas); 200 testes passaram e compilação OK; consulta real ao banco conferida (863 + 519 → 1.377 obras únicas, sem repetição entre páginas). A tela autenticada não pôde ser conferida porque o ambiente não tem sessão.

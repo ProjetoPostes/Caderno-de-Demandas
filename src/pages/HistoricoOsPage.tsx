@@ -4,13 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { SimpleTablePage, type SortDir } from "@/components/tables/SimpleTablePage";
 import { RowDetailDrawer } from "@/components/tables/RowDetailDrawer";
 import { useHistoricoOs } from "@/hooks/useTabelasOperacionais";
+import type { ValorFiltro } from "@/lib/filtrosMulti";
 import type { historico_os } from "@/types/database";
 
 const PAGE_SIZE = 25;
 
 export default function HistoricoOsPage({ standalone = false }: { standalone?: boolean }) {
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Record<string, ValorFiltro>>({});
   const [sortField, setSortField] = useState("created_at");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);

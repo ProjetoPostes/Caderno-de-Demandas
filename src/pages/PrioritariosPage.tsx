@@ -27,6 +27,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { maskCpf } from "@/lib/cpfMask";
 import { FILTRO_PREENCHIDO, FILTRO_EM_BRANCO, FILTRO_NULO } from "@/lib/valoresColuna";
+import type { FiltrosTabela, ValorFiltro } from "@/lib/filtrosMulti";
 import type { Prioritario } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -60,7 +61,7 @@ type PrioritarioRowExt = Prioritario & {
 };
 
 // Contagens apenas para exibição (derivadas dos registros existentes)
-function usePrioritariosKpis(search = "", filters: Record<string, string | undefined> = {}) {
+function usePrioritariosKpis(search = "", filters: FiltrosTabela = {}) {
   const ativos = Object.fromEntries(Object.entries(filters).filter(([, v]) => !!v));
   const filtrado = !!search.trim() || Object.keys(ativos).length > 0;
   return useQuery({
@@ -71,7 +72,7 @@ function usePrioritariosKpis(search = "", filters: Record<string, string | undef
         ? await (supabase.rpc as any)("get_kpis_prioritarios_filtrados", {
             p_busca: search.trim() || null,
             p_filtros: ativos,
-            p_num_obra: ativos.obra?.trim() || null,
+            p_num_obra: typeof ativos.obra === "string" ? ativos.obra.trim() || null : null,
           })
         : await supabase.rpc("get_kpis_prioritarios");
       if (!rapido.error && rapido.data) {
@@ -158,7 +159,7 @@ function BadgeCor({ cor, children }: { cor: CorBadge | null; children: React.Rea
 
 export default function PrioritariosPage({ standalone = false }: { standalone?: boolean }) {
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Record<string, ValorFiltro>>({});
   const [sortField, setSortField] = useState("nome");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [page, setPage] = useState(1);

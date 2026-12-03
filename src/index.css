@@ -136,7 +136,8 @@ All colors MUST be HSL.
 
   /* Estados */
   --destructive: 0 75% 60%;
-  --destructive-foreground: 0 0% 100%;
+  /* Texto escuro: branco sobre este vermelho fica em 3,8:1, abaixo do AA. */
+  --destructive-foreground: 0 0% 8%;
 
   --success: 158.11 64.37% 51.57%;            /* #34D399 */
   --success-foreground: 243 30% 12%;

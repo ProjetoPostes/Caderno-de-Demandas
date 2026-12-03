@@ -4,9 +4,13 @@ import { localizarCoordenadas, validarTipoCoordenada } from "./analiseCoordenada
 
 const base = { tipo_coordenada: "graus_decimais", fuso_utm: "", hemisferio_utm: "", coordenada_x_solicitacao: "-5,123456", coordenada_y_solicitacao: "-48,987654" };
 describe("coordenadas da análise", () => {
-  test("tipo obrigatório", () => expect(validarTipoCoordenada({ ...base, tipo_coordenada: "" })).toBe("Selecione o tipo de coordenada."));
-  test("UTM exige fuso", () => expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm" })).toBe("Informe um fuso UTM inteiro de 1 a 60."));
-  test("UTM exige hemisfério", () => expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm", fuso_utm: "22" })).toBe("Selecione o hemisfério UTM."));
+  test("sem tipo de coordenada não há exigência", () => expect(validarTipoCoordenada({ ...base, tipo_coordenada: "" })).toBeNull());
+  test("UTM com fuso em branco é permitido", () => expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm" })).toBeNull());
+  test("UTM com hemisfério em branco é permitido", () => expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm", fuso_utm: "22" })).toBeNull());
+  test("UTM preenchido exige fuso e hemisfério válidos", () => {
+    expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm", fuso_utm: "22", hemisferio_utm: "X" })).toBe("Selecione o hemisfério UTM.");
+    expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm", fuso_utm: "22", hemisferio_utm: "S" })).toBeNull();
+  });
   test("fuso entre 1 e 60", () => {
     for (const fuso_utm of ["0", "61", "22.5"]) expect(validarTipoCoordenada({ ...base, tipo_coordenada: "utm", fuso_utm, hemisferio_utm: "S" })).not.toBeNull();
   });

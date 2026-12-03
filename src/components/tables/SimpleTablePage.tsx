@@ -172,7 +172,8 @@ export function SimpleTablePage<T>({
                   );
                 }
                 if (f.type !== "text" && (filterSource || f.options !== undefined)) {
-                  const val = filterValues?.[f.field] ?? "";
+                  const bruto = filterValues?.[f.field];
+                  const val = typeof bruto === "string" ? bruto : "";
                   return (
                     <Select
                       key={f.field}
