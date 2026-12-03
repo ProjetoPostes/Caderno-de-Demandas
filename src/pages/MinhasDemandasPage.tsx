@@ -2,15 +2,14 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDemandas } from "@/hooks/useDemandas";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Loader2, Calendar, Clock, CheckCircle, Filter } from "lucide-react";
+import { Loader2, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
+import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type ColunaQuadro, type TomPrazo } from "@/lib/quadroDemandas";
 import { format, isToday, isTomorrow, isPast } from "date-fns";
+import type React from "react";
 import { ptBR } from "date-fns/locale";
 import { Demanda } from "@/types/database";
-import { Label } from "@/components/ui/label";
 import { DemandaDetailDialog } from "@/components/DemandaDetailDialog";
 import { cn } from "@/lib/utils";
 
@@ -21,14 +20,16 @@ const PRIORIDADE_COLORS: Record<string, "default" | "secondary" | "destructive" 
   "Urgente": "destructive",
 };
 
-const STATUS_OPTIONS = ["Todas", "Pendente", "Em Andamento", "Concluída"];
 
 export default function MinhasDemandasPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const highlightId = searchParams.get("highlight");
   const { user } = useAuth();
   const { data: demandas, isLoading, updateDemanda, concluirDemanda } = useDemandas();
-  const [statusFilter, setStatusFilter] = useState<string>("Todas");
+  const [filtroRapido, setFiltroRapido] = useState<"todas" | "hoje" | "atrasadas">("todas");
+  const [filtroTipo, setFiltroTipo] = useState<string | null>(null);
+  const [arrastandoId, setArrastandoId] = useState<string | null>(null);
+  const [colunaAlvo, setColunaAlvo] = useState<ColunaQuadro | null>(null);
   const [selectedDemanda, setSelectedDemanda] = useState<Demanda | null>(null);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(highlightId);
@@ -53,11 +54,6 @@ export default function MinhasDemandasPage() {
 
   // Filter demandas for current user
   const minhasDemandas = demandas.filter(d => d.operador_id === user?.id);
-  
-  // Apply status filter
-  const demandasFiltradas = statusFilter === "Todas" 
-    ? minhasDemandas 
-    : minhasDemandas.filter(d => d.status === statusFilter);
   
   const demandasHoje = minhasDemandas.filter(d => 
     d.prazo_execucao && isToday(new Date(d.prazo_execucao)) && d.status !== "Concluída"
@@ -101,67 +97,82 @@ export default function MinhasDemandasPage() {
     setDetailDialogOpen(true);
   };
 
+  const tiposDisponiveis = Array.from(new Set(minhasDemandas.map(d => d.tipo_demanda).filter(Boolean))).sort();
+  const demandasQuadro = minhasDemandas.filter(d => {
+    if (filtroRapido === "hoje" && !demandasHoje.includes(d)) return false;
+    if (filtroRapido === "atrasadas" && !demandasAtrasadas.includes(d)) return false;
+    if (filtroTipo && d.tipo_demanda !== filtroTipo) return false;
+    return colunaDoStatus(d.status) !== null;
+  });
+
+  const handleDrop = (destino: ColunaQuadro) => {
+    setColunaAlvo(null);
+    const demanda = demandas.find(d => d.id === arrastandoId);
+    setArrastandoId(null);
+    if (!demanda) return;
+    const novo = novoStatusAoSoltar(demanda.status, destino);
+    if (novo) handleStatusChange(demanda.id, novo);
+  };
+
+  const TOM_PRAZO: Record<TomPrazo, string> = {
+    atrasada: "bg-destructive/10 text-destructive",
+    hoje: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    breve: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    ok: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    concluida: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  };
+
   const DemandaCard = ({ demanda }: { demanda: Demanda }) => {
-    const prazoDate = demanda.prazo_execucao ? new Date(demanda.prazo_execucao) : null;
-    const isAtrasada = prazoDate && isPast(prazoDate) && !isToday(prazoDate) && demanda.status !== "Concluída";
+    const prazo = rotuloPrazo(demanda.prazo_execucao, demanda.status);
     const isHighlighted = highlightedId === demanda.id;
+    const arrastando = arrastandoId === demanda.id;
 
     return (
-      <Card 
+      <div
+        draggable
+        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setArrastandoId(demanda.id); }}
+        onDragEnd={() => { setArrastandoId(null); setColunaAlvo(null); }}
+        onClick={() => handleOpenDetail(demanda)}
         className={cn(
-          "cursor-pointer transition-all hover:shadow-md",
-          isAtrasada && "border-destructive",
+          "group cursor-grab active:cursor-grabbing rounded-xl border bg-card p-3 text-card-foreground shadow-sm transition-all hover:shadow-md",
+          prazo?.tom === "atrasada" && "border-destructive/40",
+          arrastando && "opacity-40 rotate-1",
           isHighlighted && "ring-2 ring-primary ring-offset-2 animate-pulse"
         )}
-        onClick={() => handleOpenDetail(demanda)}
       >
-        <CardHeader className="pb-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-base">{demanda.titulo}</CardTitle>
-              <CardDescription>{demanda.tipo}</CardDescription>
+        <div className="flex items-start gap-2">
+          <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{demanda.tipo_demanda}</span>
+              <Badge variant={PRIORIDADE_COLORS[demanda.prioridade ?? "Normal"]} className="rounded-full px-2 py-0 text-[11px]">
+                {demanda.prioridade ?? "Normal"}
+              </Badge>
             </div>
-            <Badge variant={PRIORIDADE_COLORS[demanda.prioridade ?? "Normal"]}>
-              {demanda.prioridade}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {demanda.descricao && (
-            <p className="text-sm text-muted-foreground line-clamp-2">{demanda.descricao}</p>
-          )}
-          
-          <div className="flex items-center gap-4 text-sm">
-            {prazoDate && (
-              <div className={`flex items-center gap-1 ${isAtrasada ? "text-destructive" : "text-muted-foreground"}`}>
-                <Calendar className="h-4 w-4" />
-                {format(prazoDate, "dd/MM/yyyy", { locale: ptBR })}
-              </div>
+            <p className="text-sm font-semibold leading-snug">{demanda.titulo}</p>
+            {(demanda.num_obra || demanda.num_os) && (
+              <p className="truncate text-xs text-muted-foreground">
+                {demanda.num_obra ? `Obra ${demanda.num_obra}` : ""}{demanda.num_obra && demanda.num_os ? " · " : ""}{demanda.num_os ? `OS ${demanda.num_os}` : ""}
+              </p>
             )}
-            <div className="flex items-center gap-1 text-muted-foreground">
-              <Clock className="h-4 w-4" />
-              {format(new Date(demanda.created_at), "dd/MM", { locale: ptBR })}
+            {demanda.descricao && (
+              <p className="line-clamp-2 text-xs text-muted-foreground">{demanda.descricao}</p>
+            )}
+            <div className="flex items-center justify-between pt-1">
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                {format(new Date(demanda.created_at), "dd/MM", { locale: ptBR })}
+              </span>
+              {prazo && (
+                <span className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", TOM_PRAZO[prazo.tom])}>
+                  <Calendar className="h-3 w-3" />
+                  {prazo.texto}
+                </span>
+              )}
             </div>
           </div>
-
-          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <span className="text-sm text-muted-foreground">Status:</span>
-            <Select
-              value={demanda.status ?? "Pendente"}
-              onValueChange={(value) => handleStatusChange(demanda.id, value)}
-            >
-              <SelectTrigger className="w-[140px] h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Pendente">Pendente</SelectItem>
-                <SelectItem value="Em Andamento">Em Andamento</SelectItem>
-                <SelectItem value="Concluída">Concluída</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   };
 
@@ -173,128 +184,85 @@ export default function MinhasDemandasPage() {
     );
   }
 
+  const kpis = [
+    { titulo: "Demandas ativas", valor: demandasPendentes.length, cor: "" },
+    { titulo: "Vencendo hoje", valor: demandasHoje.length, cor: "text-amber-600 dark:text-amber-400" },
+    { titulo: "Atrasadas", valor: demandasAtrasadas.length, cor: "text-destructive" },
+    { titulo: "Concluídas", valor: demandasConcluidas.length, cor: "text-emerald-600 dark:text-emerald-400" },
+  ];
+
+  const Chip = ({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+        ativo ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+      )}
+    >
+      {children}
+    </button>
+  );
+
   return (
     <>
-      <div className="space-y-6">
-        <div className="grid grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Atrasadas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-destructive">{demandasAtrasadas.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Para Hoje</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-500">{demandasHoje.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Pendentes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{demandasPendentes.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Concluídas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{demandasConcluidas.length}</div>
-            </CardContent>
-          </Card>
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {kpis.map((k) => (
+            <div key={k.titulo} className="rounded-2xl border bg-card p-4 shadow-sm">
+              <p className="text-xs text-muted-foreground">{k.titulo}</p>
+              <p className={cn("text-2xl font-bold", k.cor)}>{k.valor}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Demandas Atrasadas */}
-        {demandasAtrasadas.length > 0 && (
-          <div>
-            <h2 className="text-lg font-semibold text-destructive mb-3 flex items-center gap-2">
-              <Clock className="h-5 w-5" />
-              Atrasadas ({demandasAtrasadas.length})
-            </h2>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {demandasAtrasadas.map((demanda) => (
-                <DemandaCard key={demanda.id} demanda={demanda} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Demandas de Hoje */}
-        {demandasHoje.length > 0 && (
-          <div>
-            <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Para Hoje ({demandasHoje.length})
-            </h2>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {demandasHoje.map((demanda) => (
-                <DemandaCard key={demanda.id} demanda={demanda} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Demandas de Amanhã */}
-        {demandasAmanha.length > 0 && (
-          <div>
-            <h2 className="text-lg font-semibold mb-3">Para Amanhã ({demandasAmanha.length})</h2>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {demandasAmanha.map((demanda) => (
-                <DemandaCard key={demanda.id} demanda={demanda} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Todas as Demandas com filtro */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">Todas as Demandas ({minhasDemandas.length})</h2>
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-muted-foreground" />
-              <Label htmlFor="status-filter" className="text-sm text-muted-foreground">
-                Filtrar por status:
-              </Label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[150px]" id="status-filter">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((status) => (
-                    <SelectItem key={status} value={status}>{status}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {minhasDemandas.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500" />
-                <p>Você não tem demandas atribuídas no momento.</p>
-              </CardContent>
-            </Card>
-          ) : demandasFiltradas.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                <p>Nenhuma demanda encontrada com o status "{statusFilter}".</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {demandasFiltradas.map((demanda) => (
-                <DemandaCard key={demanda.id} demanda={demanda} />
-              ))}
-            </div>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip ativo={filtroRapido === "todas"} onClick={() => setFiltroRapido("todas")}>Todas</Chip>
+          <Chip ativo={filtroRapido === "hoje"} onClick={() => setFiltroRapido("hoje")}>Vencendo hoje {demandasHoje.length}</Chip>
+          <Chip ativo={filtroRapido === "atrasadas"} onClick={() => setFiltroRapido("atrasadas")}>Atrasadas {demandasAtrasadas.length}</Chip>
+          {tiposDisponiveis.length > 0 && <span className="mx-1 h-5 w-px bg-border" />}
+          {tiposDisponiveis.map((t) => (
+            <Chip key={t} ativo={filtroTipo === t} onClick={() => setFiltroTipo(filtroTipo === t ? null : t)}>{t}</Chip>
+          ))}
         </div>
+
+        {minhasDemandas.length === 0 ? (
+          <div className="rounded-2xl border bg-card py-10 text-center text-muted-foreground">
+            <CheckCircle className="mx-auto mb-4 h-12 w-12 text-emerald-500" />
+            <p>Você não tem demandas atribuídas no momento.</p>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {COLUNAS_QUADRO.map((coluna) => {
+              const itens = demandasQuadro.filter(d => colunaDoStatus(d.status) === coluna);
+              const alvo = colunaAlvo === coluna && arrastandoId !== null;
+              return (
+                <section
+                  key={coluna}
+                  aria-label={coluna}
+                  onDragOver={(e) => { e.preventDefault(); if (colunaAlvo !== coluna) setColunaAlvo(coluna); }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setColunaAlvo(null); }}
+                  onDrop={(e) => { e.preventDefault(); handleDrop(coluna); }}
+                  className={cn(
+                    "flex min-h-[420px] flex-col gap-3 rounded-2xl bg-muted/60 p-3 transition-colors",
+                    alvo && "bg-primary/5 ring-2 ring-dashed ring-primary/40"
+                  )}
+                >
+                  <header className="flex items-center justify-between px-1">
+                    <h2 className="text-sm font-semibold">{coluna}</h2>
+                    <span className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{itens.length}</span>
+                  </header>
+                  {itens.map((d) => <DemandaCard key={d.id} demanda={d} />)}
+                  {itens.length === 0 && (
+                    <div className="flex flex-1 items-center justify-center rounded-xl border-2 border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                      Arraste uma demanda para cá
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Detail Dialog */}
