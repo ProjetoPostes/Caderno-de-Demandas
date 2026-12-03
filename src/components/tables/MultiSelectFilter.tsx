@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,11 @@ interface Props {
   valor?: ValorFiltro;
   onChange: (valores: string[]) => void;
   carregando?: boolean;
+  className?: string;
 }
 
 /** Filtro de coluna com mais de uma opção marcada ao mesmo tempo. */
-export function MultiSelectFilter({ label, opcoes, valor, onChange, carregando }: Props) {
+export function MultiSelectFilter({ label, opcoes, valor, onChange, carregando, className }: Props) {
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const selecionados = valoresDoFiltro(valor);
@@ -39,7 +41,7 @@ export function MultiSelectFilter({ label, opcoes, valor, onChange, carregando }
         <Button
           variant="outline"
           size="sm"
-          className="h-8 w-full justify-between gap-1 px-2 text-xs font-normal"
+          className={cn("h-8 w-full justify-between gap-1 px-2 text-xs font-normal", className)}
           aria-label={label}
         >
           <span className={selecionados.length === 0 ? "truncate text-muted-foreground" : "truncate"}>

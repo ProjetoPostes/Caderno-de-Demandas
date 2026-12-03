@@ -364,11 +364,11 @@ export default function Caderno() {
                 <Input placeholder="Buscar por OS, Nome ou CPF..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
               </div>
               <Input className="w-[150px]" aria-label="Nº Obra" placeholder="Nº Obra" value={filterObra} onChange={e => { setFilterObra(e.target.value); setCurrentPage(1); }} />
-              <MultiSelectFilter label="Status" opcoes={statuses.map((v) => ({ value: String(v), label: String(v) }))} valor={filterStatus} onChange={(v) => { setFilterStatus(v); setCurrentPage(1); }} />
-              <MultiSelectFilter label="Regional" opcoes={regionais.map((v) => ({ value: String(v), label: String(v) }))} valor={filterRegional} onChange={(v) => { setFilterRegional(v); setCurrentPage(1); }} />
-              <MultiSelectFilter label="Tranche" opcoes={tranches.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTranche} onChange={(v) => { setFilterTranche(v); setCurrentPage(1); }} />
-              <MultiSelectFilter label="Tipo Carta" opcoes={tiposCartas.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTipoCarta} onChange={(v) => { setFilterTipoCarta(v); setCurrentPage(1); }} />
-              <MultiSelectFilter label="Pendente de validação" opcoes={PENDENCIAS.map((p) => ({ value: p.value, label: `Pendente: ${p.label}` }))} valor={filterPendencia} onChange={(v) => { setFilterPendencia(v); setCurrentPage(1); }} />
+              <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Status" opcoes={statuses.map((v) => ({ value: String(v), label: String(v) }))} valor={filterStatus} onChange={(v) => { setFilterStatus(v); setCurrentPage(1); }} />
+              <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Regional" opcoes={regionais.map((v) => ({ value: String(v), label: String(v) }))} valor={filterRegional} onChange={(v) => { setFilterRegional(v); setCurrentPage(1); }} />
+              <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Tranche" opcoes={tranches.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTranche} onChange={(v) => { setFilterTranche(v); setCurrentPage(1); }} />
+              <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Tipo Carta" opcoes={tiposCartas.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTipoCarta} onChange={(v) => { setFilterTipoCarta(v); setCurrentPage(1); }} />
+              <MultiSelectFilter className="h-10 w-[190px] text-sm" label="Pendente de validação" opcoes={PENDENCIAS.map((p) => ({ value: p.value, label: `Pendente: ${p.label}` }))} valor={filterPendencia} onChange={(v) => { setFilterPendencia(v); setCurrentPage(1); }} />
               <Button variant="outline" size="icon" onClick={clearFilters}><X className="h-4 w-4" /></Button>
               <Button variant="outline" onClick={handleExport}><Download className="h-4 w-4 mr-2" />Exportar</Button>
               {selectedItems.length > 0 && (
