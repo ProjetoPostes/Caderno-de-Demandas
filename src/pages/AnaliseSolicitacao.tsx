@@ -861,6 +861,11 @@ export default function AnaliseSolicitacao() {
               <div className="col-span-2">
                 <Label>Prévia no mapa</Label>
                 <MapaPreviaCoordenada
+                  onSelecionar={({ lat, lon }) => setForm((prev) => {
+                    const graus = { coordenada_x_solicitacao: lat.toFixed(6), coordenada_y_solicitacao: lon.toFixed(6) };
+                    const utm = converterCoordenadas({ ...prev, ...graus, tipo_coordenada: "graus_decimais" }) ?? {};
+                    return { ...prev, ...graus, ...utm };
+                  })}
                   ponto={form.coordenada_x_solicitacao && form.coordenada_y_solicitacao ? { lat: Number(String(form.coordenada_x_solicitacao).replace(",", ".")), lon: Number(String(form.coordenada_y_solicitacao).replace(",", ".")) } : null}
                   prioritario={coordPrioritario && coordPrioritario.latitude != null && coordPrioritario.longitude != null ? { lat: Number(String(coordPrioritario.latitude).replace(",", ".")), lon: Number(String(coordPrioritario.longitude).replace(",", ".")) } : null}
                 />

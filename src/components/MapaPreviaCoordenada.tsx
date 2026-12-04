@@ -3,23 +3,28 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 interface Ponto { lat: number; lon: number }
-interface Props { ponto: Ponto | null; prioritario?: Ponto | null }
+interface Props { ponto: Ponto | null; prioritario?: Ponto | null; onSelecionar?: (p: Ponto) => void }
 
 const valido = (p?: Ponto | null): p is Ponto =>
   !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
 
 /** Prévia do ponto calculado (azul) e da coordenada do Prioritário (laranja). */
-export function MapaPreviaCoordenada({ ponto, prioritario }: Props) {
+export function MapaPreviaCoordenada({ ponto, prioritario, onSelecionar }: Props)
+ {
   const divRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
   const camadaRef = useRef<L.LayerGroup | null>(null);
+  const onSelRef = useRef(onSelecionar);
+  onSelRef.current = onSelecionar;
 
   useEffect(() => {
     if (!divRef.current || mapaRef.current) return;
     const mapa = L.map(divRef.current, { center: [-15, -55], zoom: 4 });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: "© OpenStreetMap contributors",
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19, attribution: "Imagens © Esri, Maxar, Earthstar Geographics",
     }).addTo(mapa);
+    mapa.getContainer().style.cursor = "crosshair";
+    mapa.on("click", (e: L.LeafletMouseEvent) => onSelRef.current?.({ lat: e.latlng.lat, lon: e.latlng.lng }));
     camadaRef.current = L.layerGroup().addTo(mapa);
     mapaRef.current = mapa;
     return () => { mapa.remove(); mapaRef.current = null; };
@@ -40,7 +45,7 @@ export function MapaPreviaCoordenada({ ponto, prioritario }: Props) {
         .bindTooltip("Posição calculada").addTo(camada);
       pts.push([ponto.lat, ponto.lon]);
     }
-    if (pts.length === 1) mapa.setView(pts[0], 16);
+    if (pts.length === 1) mapa.setView(pts[0], Math.max(mapa.getZoom(), 16));
     else if (pts.length > 1) mapa.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 17 });
     setTimeout(() => mapa.invalidateSize(), 0);
   }, [ponto?.lat, ponto?.lon, prioritario?.lat, prioritario?.lon]);
@@ -51,7 +56,7 @@ export function MapaPreviaCoordenada({ ponto, prioritario }: Props) {
       <p className="text-xs text-muted-foreground">
         <span className="font-medium text-blue-600">●</span> Posição calculada
         {valido(prioritario) && <> · <span className="font-medium text-orange-600">●</span> Prioritário</>}
-        {!valido(ponto) && " — preencha as coordenadas para ver o ponto."}
+        {" — clique no mapa para ajustar a posição."}
       </p>
     </div>
   );

@@ -39,4 +39,4 @@
 - Analysis-screen presence uses volatile Realtime Presence (`usePresenca`), alert-only.
 - Works XLSX export maps filtered RPC rows through tested `src/lib/obrasExportacao.ts` (`obraParaPlanilha`, `id_obra` as the first column) and downloads every filtered work via `listarTodasObrasFiltradas`, never just the visible page.
 - OS analysis: `coordenada_x/y_solicitacao` = decimal degrees, `coordenada_x/y_utm` = UTM; the untyped pair is computed on screen by tested `converterCoordenadas`.
-- OS map preview: Leaflet + OSM tiles in `MapaPreviaCoordenada.tsx`; keyless.
+- OS map preview: Leaflet + Esri World Imagery satellite tiles, click sets coords in `MapaPreviaCoordenada.tsx`; keyless.
