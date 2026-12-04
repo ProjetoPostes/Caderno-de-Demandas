@@ -35,7 +35,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { registrosComCoordenadas, type RegistroPrioritarioCoord } from "@/lib/coordenadasPrioritario";
 import { rotaObra } from "@/lib/rotas";
 import { fmtCoord } from "@/lib/coords";
-import { distanciaMetros, localizarCoordenadas, validarTipoCoordenada } from "@/lib/analiseCoordenadas";
+import { converterCoordenadas, distanciaMetros, entradaLocalizacao, localizarCoordenadas, validarTipoCoordenada } from "@/lib/analiseCoordenadas";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
@@ -68,6 +68,8 @@ interface FormState {
   observacao_beneficiario: string;
   coordenada_x_solicitacao: string;
   coordenada_y_solicitacao: string;
+  coordenada_x_utm: string;
+  coordenada_y_utm: string;
   tipo_coordenada: string;
   fuso_utm: string;
   hemisferio_utm: string;
@@ -109,6 +111,8 @@ const emptyForm = (): FormState => ({
   observacao_beneficiario: "",
   coordenada_x_solicitacao: "",
   coordenada_y_solicitacao: "",
+  coordenada_x_utm: "",
+  coordenada_y_utm: "",
   tipo_coordenada: "",
   fuso_utm: "",
   hemisferio_utm: "",
@@ -244,7 +248,7 @@ export default function AnaliseSolicitacao() {
       const lat = Number(fmtCoord(coordPrioritario?.latitude as string));
       const lon = Number(fmtCoord(coordPrioritario?.longitude as string));
       if (!coordPrioritario || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("Cliente sem coordenadas no Prioritário.");
-      const p = localizarCoordenadas(form);
+      const p = localizarCoordenadas(entradaLocalizacao(form));
       const d = distanciaMetros(p.latitude, p.longitude, lat, lon);
       setDistanciaPrioritario(d >= 1000 ? `${(d / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} km` : `${Math.round(d)} m`);
     } catch (e) {
@@ -311,7 +315,7 @@ export default function AnaliseSolicitacao() {
 
   const abrirCoordenadas = (destino: "earth" | "maps") => {
     try {
-      const ponto = localizarCoordenadas(form);
+      const ponto = localizarCoordenadas(entradaLocalizacao(form));
       setErroCoordenadas(null);
       window.open(destino === "earth" ? ponto.earthUrl : ponto.mapsUrl, "_blank", "noopener,noreferrer");
     } catch (e) {
@@ -324,7 +328,7 @@ export default function AnaliseSolicitacao() {
   const consultarMunicipio = async () => {
     let ponto;
     try {
-      ponto = localizarCoordenadas(form);
+      ponto = localizarCoordenadas(entradaLocalizacao(form));
       setErroCoordenadas(null);
     } catch (e) {
       const mensagem = e instanceof Error ? e.message : "Coordenadas inválidas.";
@@ -386,8 +390,13 @@ export default function AnaliseSolicitacao() {
       enquadramento_beneficiario: txt(a.enquadramento_beneficiario),
       enquadramento_confirmado: a.enquadramento_confirmado,
       observacao_beneficiario: txt(a.observacao_beneficiario),
-      coordenada_x_solicitacao: num(a.coordenada_x_solicitacao),
-      coordenada_y_solicitacao: num(a.coordenada_y_solicitacao),
+      ...(() => {
+        const ext = a as unknown as { coordenada_x_utm?: number | null; coordenada_y_utm?: number | null };
+        const legadoUtm = a.tipo_coordenada === "utm" && ext.coordenada_x_utm == null && Math.abs(Number(a.coordenada_x_solicitacao ?? 0)) > 180;
+        return legadoUtm
+          ? { coordenada_x_utm: num(a.coordenada_x_solicitacao), coordenada_y_utm: num(a.coordenada_y_solicitacao), coordenada_x_solicitacao: "", coordenada_y_solicitacao: "" }
+          : { coordenada_x_utm: num(ext.coordenada_x_utm), coordenada_y_utm: num(ext.coordenada_y_utm), coordenada_x_solicitacao: num(a.coordenada_x_solicitacao), coordenada_y_solicitacao: num(a.coordenada_y_solicitacao) };
+      })(),
       tipo_coordenada: txt(a.tipo_coordenada),
       fuso_utm: a.fuso_utm == null ? "" : String(a.fuso_utm),
       hemisferio_utm: txt(a.hemisferio_utm),
@@ -423,6 +432,16 @@ export default function AnaliseSolicitacao() {
     criteriosHidratados.current = true;
     setSelecionados(criteriosAnalise.data);
   }, [analise.data?.id_analise, criteriosAnalise.data]);
+
+  // Conversor: calcula o par complementar ao que o analista digitou.
+  useEffect(() => {
+    setForm((prev) => {
+      const calc = converterCoordenadas(prev);
+      if (!calc) return prev;
+      const mudou = (Object.keys(calc) as (keyof typeof calc)[]).some((k) => prev[k] !== calc[k]);
+      return mudou ? { ...prev, ...calc } : prev;
+    });
+  }, [form.tipo_coordenada, form.coordenada_x_solicitacao, form.coordenada_y_solicitacao, form.coordenada_x_utm, form.coordenada_y_utm, form.fuso_utm, form.hemisferio_utm]);
 
   // Classificação automática e sem lacunas da distância calculada.
   useEffect(() => {
@@ -477,8 +496,10 @@ export default function AnaliseSolicitacao() {
     coordenada_x_solicitacao: parseNumero(form.coordenada_x_solicitacao),
     coordenada_y_solicitacao: parseNumero(form.coordenada_y_solicitacao),
     tipo_coordenada: nullIfEmpty(form.tipo_coordenada),
-    fuso_utm: form.tipo_coordenada === "utm" ? parseNumero(form.fuso_utm) : null,
-    hemisferio_utm: form.tipo_coordenada === "utm" ? nullIfEmpty(form.hemisferio_utm) : null,
+    coordenada_x_utm: parseNumero(form.coordenada_x_utm),
+    coordenada_y_utm: parseNumero(form.coordenada_y_utm),
+    fuso_utm: parseNumero(form.fuso_utm),
+    hemisferio_utm: nullIfEmpty(form.hemisferio_utm),
     distancia_prevista_m: parseNumero(form.distancia_prevista_m),
     coordenadas_conferidas: form.coordenadas_conferidas,
     observacao_coordenadas: nullIfEmpty(form.observacao_coordenadas),
@@ -761,8 +782,40 @@ export default function AnaliseSolicitacao() {
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label htmlFor="coordenada-x">Coordenada X (solicitação)</Label><Input id="coordenada-x" value={form.coordenada_x_solicitacao} onChange={(e) => set("coordenada_x_solicitacao", e.target.value)} inputMode="decimal" /></div>
-              <div><Label htmlFor="coordenada-y">Coordenada Y (solicitação)</Label><Input id="coordenada-y" value={form.coordenada_y_solicitacao} onChange={(e) => set("coordenada_y_solicitacao", e.target.value)} inputMode="decimal" /></div>
+              {(() => {
+                const utm = form.tipo_coordenada === "utm";
+                const graus = form.tipo_coordenada === "graus_decimais";
+                const calc = "bg-muted/50";
+                const linhaGraus = (
+                  <>
+                    <div><Label htmlFor="coordenada-x">Coordenada X{graus ? "" : " (graus decimais)"}</Label><Input id="coordenada-x" readOnly={utm} className={utm ? calc : undefined} value={form.coordenada_x_solicitacao} onChange={(e) => set("coordenada_x_solicitacao", e.target.value)} inputMode="decimal" /></div>
+                    <div><Label htmlFor="coordenada-y">Coordenada Y{graus ? "" : " (graus decimais)"}</Label><Input id="coordenada-y" readOnly={utm} className={utm ? calc : undefined} value={form.coordenada_y_solicitacao} onChange={(e) => set("coordenada_y_solicitacao", e.target.value)} inputMode="decimal" /></div>
+                  </>
+                );
+                const linhaUtm = (
+                  <>
+                    <div><Label htmlFor="coordenada-x-utm">Coordenada X (UTM)</Label><Input id="coordenada-x-utm" readOnly={!utm} className={!utm ? calc : undefined} value={form.coordenada_x_utm} onChange={(e) => set("coordenada_x_utm", e.target.value)} inputMode="decimal" /></div>
+                    <div><Label htmlFor="coordenada-y-utm">Coordenada Y (UTM)</Label><Input id="coordenada-y-utm" readOnly={!utm} className={!utm ? calc : undefined} value={form.coordenada_y_utm} onChange={(e) => set("coordenada_y_utm", e.target.value)} inputMode="decimal" /></div>
+                  </>
+                );
+                const linhaFuso = (
+                  <>
+                    <div><Label htmlFor="fuso-utm">Fuso UTM{utm ? " *" : ""}</Label><Input id="fuso-utm" readOnly={!utm} className={!utm ? calc : undefined} type="number" min={1} max={60} step={1} value={form.fuso_utm} onChange={(e) => set("fuso_utm", e.target.value)} inputMode="numeric" /></div>
+                    <div>
+                      <Label htmlFor="hemisferio-utm">Hemisfério UTM{utm ? " *" : ""}</Label>
+                      <Select disabled={!utm} value={form.hemisferio_utm || NULO} onValueChange={(v) => set("hemisferio_utm", v === NULO ? "" : v)}>
+                        <SelectTrigger id="hemisferio-utm"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NULO}>Não informado</SelectItem>
+                          <SelectItem value="N">N</SelectItem>
+                          <SelectItem value="S">S</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
+                );
+                return utm ? <>{linhaUtm}{linhaFuso}{linhaGraus}</> : <>{linhaGraus}{linhaUtm}{linhaFuso}</>;
+              })()}
               <div className="col-span-2 -mt-1">
                 <Button type="button" variant="secondary" size="sm" className="h-7 text-xs" onClick={importarCoordPrio} disabled={buscandoCoordPrio}>
                   {buscandoCoordPrio ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}Usar coordenadas do Prioritário
@@ -819,25 +872,9 @@ export default function AnaliseSolicitacao() {
                 </Select>
               </div>
               <div><Label>Municipio Validado</Label><Input value={form.nome_municipio_validado} onChange={(e) => set("nome_municipio_validado", e.target.value)} /></div>
-              {form.tipo_coordenada === "utm" && (
-                <>
-                  <div><Label htmlFor="fuso-utm">Fuso UTM *</Label><Input id="fuso-utm" required type="number" min={1} max={60} step={1} value={form.fuso_utm} onChange={(e) => set("fuso_utm", e.target.value)} inputMode="numeric" /></div>
-                  <div>
-                    <Label htmlFor="hemisferio-utm">Hemisfério UTM *</Label>
-                    <Select value={form.hemisferio_utm || NULO} onValueChange={(v) => set("hemisferio_utm", v === NULO ? "" : v)}>
-                      <SelectTrigger id="hemisferio-utm" aria-required="true"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NULO}>Não informado</SelectItem>
-                        <SelectItem value="N">N</SelectItem>
-                        <SelectItem value="S">S</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </>
-              )}
-              <div><Label>Distância prevista (m)</Label><CopyableInput value={form.distancia_prevista_m} /></div>
             </div>
             <div className="grid grid-cols-2 gap-3">
+              <div><Label>Distância prevista (m)</Label><CopyableInput value={form.distancia_prevista_m} /></div>
               <div>
                 <Label>Coordenadas do Prioritário</Label>
                 <CopyableInput value={coordPrioritario === undefined ? "Carregando..." : coordPrioritario && coordPrioritario.latitude != null && coordPrioritario.longitude != null ? `${fmtCoord(coordPrioritario.latitude as string)},${fmtCoord(coordPrioritario.longitude as string)}` : "Não encontrado"} />

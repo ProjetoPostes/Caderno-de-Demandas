@@ -35,3 +35,22 @@ describe("coordenadas da análise", () => {
     expect(() => localizarCoordenadas({ ...base, coordenada_x_solicitacao: "91" })).toThrow();
   });
 });
+import { converterCoordenadas } from "./analiseCoordenadas";
+const campos = { ...base, coordenada_x_utm: "", coordenada_y_utm: "" };
+describe("conversor de coordenadas", () => {
+  test("graus decimais calcula UTM, fuso e hemisfério", () => {
+    const r = converterCoordenadas({ ...campos, coordenada_x_solicitacao: "-9,046562", coordenada_y_solicitacao: "-51" })!;
+    expect(r.fuso_utm).toBe("22");
+    expect(r.hemisferio_utm).toBe("S");
+    expect(Number(r.coordenada_x_utm!.replace(",", "."))).toBeCloseTo(500000, 0);
+    expect(Number(r.coordenada_y_utm!.replace(",", "."))).toBeCloseTo(9000000, -1);
+  });
+  test("UTM calcula graus decimais", () => {
+    const r = converterCoordenadas({ ...campos, tipo_coordenada: "utm", fuso_utm: "22", hemisferio_utm: "S", coordenada_x_utm: "500000", coordenada_y_utm: "9000000" })!;
+    expect(Number(r.coordenada_x_solicitacao!.replace(",", "."))).toBeCloseTo(-9.046562, 5);
+    expect(Number(r.coordenada_y_solicitacao!.replace(",", "."))).toBeCloseTo(-51, 5);
+  });
+  test("UTM sem fuso não calcula", () => {
+    expect(converterCoordenadas({ ...campos, tipo_coordenada: "utm", coordenada_x_utm: "500000", coordenada_y_utm: "9000000" })).toBeNull();
+  });
+});

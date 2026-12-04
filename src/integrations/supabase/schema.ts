@@ -56,6 +56,8 @@ export interface AnaliseOsRow {
   observacao_beneficiario: string | null;
   coordenada_x_solicitacao: number | null;
   coordenada_y_solicitacao: number | null;
+  coordenada_x_utm?: number | null;
+  coordenada_y_utm?: number | null;
   coordenada_x_derivacao: number | null;
   coordenada_y_derivacao: number | null;
   tipo_coordenada: string | null;
