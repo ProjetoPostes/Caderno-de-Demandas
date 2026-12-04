@@ -35,6 +35,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { registrosComCoordenadas, type RegistroPrioritarioCoord } from "@/lib/coordenadasPrioritario";
 import { rotaObra } from "@/lib/rotas";
 import { fmtCoord } from "@/lib/coords";
+import { MapaPreviaCoordenada } from "@/components/MapaPreviaCoordenada";
 import { converterCoordenadas, distanciaMetros, entradaLocalizacao, localizarCoordenadas, validarTipoCoordenada } from "@/lib/analiseCoordenadas";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -857,6 +858,13 @@ export default function AnaliseSolicitacao() {
                 </Button>
               </div>
               {erroCoordenadas && <p role="alert" className="col-span-2 text-sm text-destructive">{erroCoordenadas}</p>}
+              <div className="col-span-2">
+                <Label>Prévia no mapa</Label>
+                <MapaPreviaCoordenada
+                  ponto={form.coordenada_x_solicitacao && form.coordenada_y_solicitacao ? { lat: Number(String(form.coordenada_x_solicitacao).replace(",", ".")), lon: Number(String(form.coordenada_y_solicitacao).replace(",", ".")) } : null}
+                  prioritario={coordPrioritario && coordPrioritario.latitude != null && coordPrioritario.longitude != null ? { lat: Number(String(coordPrioritario.latitude).replace(",", ".")), lon: Number(String(coordPrioritario.longitude).replace(",", ".")) } : null}
+                />
+              </div>
               <div id="campo-validacao_municipio">
                 <Label>Validação do município</Label>
                 <Select
