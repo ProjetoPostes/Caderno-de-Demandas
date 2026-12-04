@@ -1,7 +1,8 @@
 import { useDebounce } from "@/hooks/useDebounce";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Wallet, Banknote, Loader2, Send } from "lucide-react";
+import { Building2, Wallet, Banknote, Loader2, Send, Download } from "lucide-react";
+import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EnviarOsObrasDialog } from "@/components/EnviarOsObrasDialog";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,8 @@ import { useResumoObras } from "@/hooks/useResumoObras";
 import { SimpleTablePage, type SortDir } from "@/components/tables/SimpleTablePage";
 import { useObras, useObraOsCounts, useTranchesCaderno } from "@/hooks/useTabelasOperacionais";
 import type { ValorFiltro } from "@/lib/filtrosMulti";
+import { listarTodasObrasFiltradas } from "@/lib/obrasFiltradas";
+import { obraParaPlanilha, type ObraExportavel } from "@/lib/obrasExportacao";
 import type { Obra } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -53,6 +56,30 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
     return n;
   });
 
+  const [exportando, setExportando] = useState(false);
+
+  /** Exporta todas as obras do filtro atual, não apenas a página visível. */
+  const exportarXlsx = async () => {
+    setExportando(true);
+    try {
+      const obras = await listarTodasObrasFiltradas<ObraExportavel>({
+        search: buscaAtraso, filters: filtrosAtraso, sortField, sortDir,
+      });
+      if (obras.length === 0) {
+        toast.info("Nenhuma obra encontrada com os filtros atuais.");
+        return;
+      }
+      const { exportToExcel } = await import("@/lib/excelUtils");
+      const dataArquivo = new Date().toISOString().slice(0, 10);
+      await exportToExcel(obras.map(obraParaPlanilha), "Obras", `obras_${dataArquivo}.xlsx`);
+      toast.success(`${obras.length.toLocaleString("pt-BR")} obra(s) exportada(s) com sucesso.`);
+    } catch (error) {
+      toast.error(`Erro ao exportar: ${error instanceof Error ? error.message : "erro desconhecido"}`);
+    } finally {
+      setExportando(false);
+    }
+  };
+
   return (
     <>
       <SimpleTablePage<Obra>
@@ -70,6 +97,10 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
               <Checkbox checked={paginaToda} onCheckedChange={(v) => rows.forEach((o) => alternar(o, !!v))} aria-label="Selecionar obras da página" />
               Selecionar página
             </label>
+            <Button variant="outline" size="sm" onClick={exportarXlsx} disabled={exportando}>
+              {exportando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Download className="mr-1 h-4 w-4" />}
+              {exportando ? "Exportando..." : "Exportar XLSX"}
+            </Button>
             {qtdSel > 0 && <Button variant="ghost" size="sm" onClick={() => setSelecionadas({})}>Limpar</Button>}
             <Button size="sm" disabled={qtdSel === 0} onClick={() => setEnviarOpen(true)}>
               <Send className="mr-2 h-4 w-4" />Enviar para Demanda ({qtdSel})

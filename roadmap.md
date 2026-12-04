@@ -50,3 +50,5 @@
 - [x] Cabeçalho do MainHub com a logo Energisa (PNG transparente) no lugar do texto "Inteligência LPT"; selo Luz para Todos sem fundo, direto sobre a tela.
 
 - [x] Permitir marcar mais de uma opção nos filtros da tabela de Obras (ex.: 9ª e 10ª Tranche juntas); 200 testes passaram e compilação OK; consulta real ao banco conferida (863 + 519 → 1.377 obras únicas, sem repetição entre páginas). A tela autenticada não pôde ser conferida porque o ambiente não tem sessão.
+
+- [x] Adicionar botão "Exportar XLSX" na tela de Obras, com o id_obra como primeira coluna e todas as obras dos filtros atuais, não só a página visível; 219 testes passaram, compilação OK e arquivo real de 4.310 obras baixado e conferido no navegador. O clique autenticado não foi testado por ausência de sessão.

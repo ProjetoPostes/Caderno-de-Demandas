@@ -37,3 +37,4 @@
 - The ODS screen (`src/pages/OdsPage.tsx`, `src/hooks/useOds.ts`) queries `public.ods` directly and its summary cards aggregate the full filtered result via tested `src/lib/resumoOds.ts`; the table has no filter RPC, so status/direcionamento options are read as distinct values.
 - Work-number and CPF search/filter inputs are normalized by tested `src/lib/normalizacaoBusca.ts` (strip leading zeros on numeric work numbers; CPF ignores punctuation and leading zeros via variants); DB stores work numbers without leading zeros.
 - Analysis-screen presence (who else is viewing/editing) uses volatile Supabase Realtime Presence via `usePresenca`/`PresencaAvatares`, alert-only; no tables or saves are blocked.
+- Works XLSX export maps filtered RPC rows through tested `src/lib/obrasExportacao.ts` (`obraParaPlanilha`, `id_obra` as the first column) and downloads every filtered work via `listarTodasObrasFiltradas`, never just the visible page.
