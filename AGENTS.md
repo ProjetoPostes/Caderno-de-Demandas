@@ -36,6 +36,6 @@
 - Importing OS coordinates from Prioritário uses tested `src/lib/coordenadasPrioritario.ts` (plain latitude/longitude, any validation state); fills the form only and never sets 'Coordenadas conferidas'.
 - The ODS screen (`src/pages/OdsPage.tsx`, `src/hooks/useOds.ts`) queries `public.ods` directly and its summary cards aggregate the full filtered result via tested `src/lib/resumoOds.ts`; the table has no filter RPC, so status/direcionamento options are read as distinct values.
 - Work-number and CPF search/filter inputs are normalized by tested `src/lib/normalizacaoBusca.ts` (strip leading zeros on numeric work numbers; CPF ignores punctuation and leading zeros via variants); DB stores work numbers without leading zeros.
-- Analysis-screen presence (who else is viewing/editing) uses volatile Supabase Realtime Presence via `usePresenca`/`PresencaAvatares`, alert-only; no tables or saves are blocked.
+- Analysis-screen presence uses volatile Realtime Presence (`usePresenca`), alert-only.
 - Works XLSX export maps filtered RPC rows through tested `src/lib/obrasExportacao.ts` (`obraParaPlanilha`, `id_obra` as the first column) and downloads every filtered work via `listarTodasObrasFiltradas`, never just the visible page.
-- OS analysis stores both coordinate pairs: `coordenada_x/y_solicitacao` are always decimal degrees (X=lat, Y=lon) and `coordenada_x/y_utm` UTM meters; `tipo_coordenada` marks which the analyst typed and the other is computed on screen by tested `converterCoordenadas` in `src/lib/analiseCoordenadas.ts`.
+- OS analysis: `coordenada_x/y_solicitacao` = decimal degrees, `coordenada_x/y_utm` = UTM; the untyped pair is computed on screen by tested `converterCoordenadas`.
