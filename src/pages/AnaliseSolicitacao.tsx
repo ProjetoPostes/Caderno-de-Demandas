@@ -299,80 +299,87 @@ export default function AnaliseSolicitacao() {
     trancheEdit !== (os.data?.tranche ?? null);
 
   
+
 useEffect(() => {
-    if (
-      !trancheAlterada ||
-      trancheEdit === undefined ||
-      !os.data
-    ) {
-      setValidacaoTranche(null);
-      return;
-    }
-  
-    let ativo = true;
-    setValidandoTranche(true);
-  
-    (async () => {
-      try {
-        const prio = cpfCliente
-          ? await supabase
-              .from("prioritario")
-              .select("tranche")
-              .eq("cpf_corrigido", cpfCliente)
-          : { data: [], error: null };
-  
-        if (prio.error) throw prio.error;
-  
-        let outras = 0;
-  
-        if (os.data.id_cliente != null) {
-          let consulta = supabase
-            .from("caderno")
-            .select("id_os", { count: "exact", head: true })
-            .eq("id_cliente", os.data.id_cliente)
-            .neq("id_os", os.data.id_os);
-  
-          consulta =
-            trancheEdit === null
-              ? consulta.is("tranche", null)
-              : consulta.eq("tranche", trancheEdit);
-  
-          const r = await consulta;
-  
-          if (r.error) throw r.error;
-  
-          outras = r.count ?? 0;
-        }
-  
-        const tranches = (
-          (prio.data as { tranche: string | null }[] | null) ?? []
-        ).map((x) => x.tranche);
-  
-        if (ativo) {
-          setValidacaoTranche(
-            avaliarTranche(trancheEdit, tranches, outras)
-          );
-        }
-      } catch (e) {
-        console.error("validação da tranche falhou:", e);
-  
-        if (ativo) {
-          setValidacaoTranche({
-            status: "divergente",
-            bloqueia: true,
-            mensagem:
-              "Não foi possível validar a tranche no Prioritário. Tente novamente.",
-          });
-        }
-      } finally {
-        if (ativo) setValidandoTranche(false);
+  if (
+    !trancheAlterada ||
+    trancheEdit === undefined ||
+    !os.data
+  ) {
+    setValidacaoTranche(null);
+    return;
+  }
+
+  // Selecionar Sem tranche significa desvincular a OS.
+  // Não consultar registros vazios no Prioritário.
+  if (trancheEdit === null) {
+    setValidacaoTranche({
+      status: "ok",
+      bloqueia: false,
+      mensagem: "A OS será desvinculada do Prioritário.",
+    });
+    setValidandoTranche(false);
+    return;
+  }
+
+  let ativo = true;
+  setValidandoTranche(true);
+
+  (async () => {
+    try {
+      const prio = cpfCliente
+        ? await supabase
+            .from("prioritario")
+            .select("tranche")
+            .eq("cpf_corrigido", cpfCliente)
+        : { data: [], error: null };
+
+      if (prio.error) throw prio.error;
+
+      let outras = 0;
+
+      if (os.data.id_cliente != null) {
+        const r = await supabase
+          .from("caderno")
+          .select("id_os", { count: "exact", head: true })
+          .eq("id_cliente", os.data.id_cliente)
+          .eq("tranche", trancheEdit)
+          .neq("id_os", os.data.id_os);
+
+        if (r.error) throw r.error;
+        outras = r.count ?? 0;
       }
-    })();
-  
-    return () => {
-      ativo = false;
-    };
-  }, [trancheEdit, trancheAlterada, cpfCliente, os.data]);
+
+      const tranches = (
+        (prio.data as { tranche: string | null }[] | null) ?? []
+      ).map((x) => x.tranche);
+
+      if (ativo) {
+        setValidacaoTranche(
+          avaliarTranche(trancheEdit, tranches, outras)
+        );
+      }
+    } catch (e) {
+      console.error("validação da tranche falhou:", e);
+
+      if (ativo) {
+        setValidacaoTranche({
+          status: "divergente",
+          bloqueia: true,
+          mensagem:
+            "Não foi possível validar a tranche no Prioritário. Tente novamente.",
+        });
+      }
+    } finally {
+      if (ativo) setValidandoTranche(false);
+    }
+  })();
+
+  return () => {
+    ativo = false;
+  };
+}, [trancheEdit, trancheAlterada, cpfCliente, os.data]);
+
 
 
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -766,19 +773,14 @@ useEffect(() => {
                     <SelectTrigger aria-label="Tranche">
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
-              
+                  
                     <SelectContent>
-                      {[
-                        ...new Set([
-                          ...(dados.tranche ? [dados.tranche] : []),
-                          ...TRANCHE_OPCOES.filter(
-                            (t): t is string => t !== null
-                          ),
-                          NULO,
-                        ]),
-                      ].map((t) => (
+                      <SelectItem value={NULO}>Sem tranche</SelectItem>
+                      {TRANCHE_OPCOES.filter(
+                        (t): t is string => t !== null
+                      ).map((t) => (
                         <SelectItem key={t} value={t}>
-                          {t === NULO ? "Sem tranche" : t}
+                          {t}
                         </SelectItem>
                       ))}
                     </SelectContent>
