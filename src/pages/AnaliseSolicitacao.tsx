@@ -283,38 +283,97 @@ export default function AnaliseSolicitacao() {
   const salvar = useSalvarAnalise();
   const { isAdmin } = useUserRole();
   const queryClient = useQueryClient();
-  const [trancheEdit, setTrancheEdit] = useState<string | null>(null);
+  const [trancheEdit, setTrancheEdit] = useState<string | null | undefined>(undefined);
   const [validacaoTranche, setValidacaoTranche] = useState<ResultadoTranche | null>(null);
   const [validandoTranche, setValidandoTranche] = useState(false);
-  const trancheAlterada = trancheEdit !== null && trancheEdit !== (os.data?.tranche ?? "");
-  useEffect(() => {
-    if (!trancheAlterada || !trancheEdit || !os.data) { setValidacaoTranche(null); return; }
+  
+  // undefined = não alterada
+  // null = usuário selecionou Sem tranche
+  // string = usuário selecionou uma tranche
+  const trancheAtual = trancheEdit !== undefined
+    ? trancheEdit
+    : (os.data?.tranche ?? null);
+  
+  const trancheAlterada =
+    trancheEdit !== undefined &&
+    trancheEdit !== (os.data?.tranche ?? null);
+
+  
+useEffect(() => {
+    if (
+      !trancheAlterada ||
+      trancheEdit === undefined ||
+      !os.data
+    ) {
+      setValidacaoTranche(null);
+      return;
+    }
+  
     let ativo = true;
     setValidandoTranche(true);
+  
     (async () => {
       try {
         const prio = cpfCliente
-          ? await supabase.from("prioritario").select("tranche").eq("cpf_corrigido", cpfCliente)
+          ? await supabase
+              .from("prioritario")
+              .select("tranche")
+              .eq("cpf_corrigido", cpfCliente)
           : { data: [], error: null };
+  
         if (prio.error) throw prio.error;
+  
         let outras = 0;
+  
         if (os.data.id_cliente != null) {
-          const r = await supabase.from("caderno").select("id_os", { count: "exact", head: true })
-            .eq("id_cliente", os.data.id_cliente).eq("tranche", trancheEdit).neq("id_os", os.data.id_os);
+          let consulta = supabase
+            .from("caderno")
+            .select("id_os", { count: "exact", head: true })
+            .eq("id_cliente", os.data.id_cliente)
+            .neq("id_os", os.data.id_os);
+  
+          consulta =
+            trancheEdit === null
+              ? consulta.is("tranche", null)
+              : consulta.eq("tranche", trancheEdit);
+  
+          const r = await consulta;
+  
           if (r.error) throw r.error;
+  
           outras = r.count ?? 0;
         }
-        const tranches = ((prio.data as { tranche: string | null }[] | null) ?? []).map((x) => x.tranche);
-        if (ativo) setValidacaoTranche(avaliarTranche(trancheEdit, tranches, outras));
+  
+        const tranches = (
+          (prio.data as { tranche: string | null }[] | null) ?? []
+        ).map((x) => x.tranche);
+  
+        if (ativo) {
+          setValidacaoTranche(
+            avaliarTranche(trancheEdit, tranches, outras)
+          );
+        }
       } catch (e) {
         console.error("validação da tranche falhou:", e);
-        if (ativo) setValidacaoTranche({ status: "divergente", bloqueia: true, mensagem: "Não foi possível validar a tranche no Prioritário. Tente novamente." });
+  
+        if (ativo) {
+          setValidacaoTranche({
+            status: "divergente",
+            bloqueia: true,
+            mensagem:
+              "Não foi possível validar a tranche no Prioritário. Tente novamente.",
+          });
+        }
       } finally {
         if (ativo) setValidandoTranche(false);
       }
     })();
-    return () => { ativo = false; };
+  
+    return () => {
+      ativo = false;
+    };
   }, [trancheEdit, trancheAlterada, cpfCliente, os.data]);
+
 
   const [form, setForm] = useState<FormState>(emptyForm);
   const [selecionados, setSelecionados] = useState<number[]>([]);
@@ -551,7 +610,10 @@ export default function AnaliseSolicitacao() {
 
   const executarSalvamento = async (concluir: boolean) => {
     if (!idOs || salvar.isPending) return;
-    const erroEnbpar = erroResultadoEnbpar(form.resultado_analise, trancheEdit ?? os.data?.tranche);
+    const erroEnbpar = erroResultadoEnbpar(
+      form.resultado_analise,
+      trancheAtual
+    );
     if (erroEnbpar) { toast.error(erroEnbpar); return; }
     if (!validarCoordenadasObrigatorias()) return;
     if (trancheAlterada) {
@@ -566,10 +628,18 @@ export default function AnaliseSolicitacao() {
         concluir,
       });
       if (trancheAlterada && isAdmin) {
-        const { error: errTranche } = await supabase.from("caderno").update({ tranche: trancheEdit }).eq("id_os", idOs);
+        const { error: errTranche } = await supabase
+          .from("caderno")
+          .update({ tranche: trancheEdit })
+          .eq("id_os", idOs);
+      
         if (errTranche) throw errTranche;
-        setTrancheEdit(null);
-        await queryClient.invalidateQueries({ queryKey: ["analise-os-resumo", idOs] });
+      
+        setTrancheEdit(undefined);
+      
+        await queryClient.invalidateQueries({
+          queryKey: ["analise-os-resumo", idOs],
+        });
       }
       setDirty(false);
       hidratado.current = false;
@@ -584,7 +654,10 @@ export default function AnaliseSolicitacao() {
   };
 
   const handleConcluir = () => {
-    const erroEnbpar = erroResultadoEnbpar(form.resultado_analise, trancheEdit ?? os.data?.tranche);
+    const erroEnbpar = erroResultadoEnbpar(
+      form.resultado_analise,
+      trancheAtual
+    );
     if (erroEnbpar) { toast.error(erroEnbpar); return; }
     if (!validarCoordenadasObrigatorias()) return;
     const pendentes = obrigatorios.filter((c) => !c.ok);
@@ -679,20 +752,60 @@ export default function AnaliseSolicitacao() {
               <div><Label>Nº OS</Label><CopyableInput value={String(dados.num_os)} /></div>
               <div><Label>Status da OS</Label><CopyableInput value={dados.status} /></div>
               <div><Label>Data da solicitação</Label><CopyableInput value={dados.datasol} /></div>
-              <div><Label>Tranche</Label>{isAdmin ? (
-                <Select value={trancheEdit ?? dados.tranche ?? undefined} onValueChange={(v) => { setTrancheEdit(v); setDirty(true); }}>
-                  <SelectTrigger aria-label="Tranche"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>
-                    {[...new Set([...(dados.tranche ? [dados.tranche] : []), ...TRANCHE_OPCOES])].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              ) : <CopyableInput value={dados.tranche} />}
+              <div>
+                <Label>Tranche</Label>
+              
+                {isAdmin ? (
+                  <Select
+                    value={trancheAtual ?? NULO}
+                    onValueChange={(v) => {
+                      setTrancheEdit(v === NULO ? null : v);
+                      setDirty(true);
+                    }}
+                  >
+                    <SelectTrigger aria-label="Tranche">
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+              
+                    <SelectContent>
+                      {[
+                        ...new Set([
+                          ...(dados.tranche ? [dados.tranche] : []),
+                          ...TRANCHE_OPCOES.filter(
+                            (t): t is string => t !== null
+                          ),
+                          NULO,
+                        ]),
+                      ].map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t === NULO ? "Sem tranche" : t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <CopyableInput value={dados.tranche ?? "Sem tranche"} />
+                )}
+              
                 {trancheAlterada && (
-                  <p className={`mt-1 text-xs ${validandoTranche ? "text-muted-foreground" : validacaoTranche?.bloqueia ? "text-destructive" : validacaoTranche?.status === "sem_prioritario" ? "text-amber-600" : "text-green-700"}`}>
-                    {validandoTranche ? "Validando no Prioritário..." : validacaoTranche?.mensagem}
+                  <p
+                    className={`mt-1 text-xs ${
+                      validandoTranche
+                        ? "text-muted-foreground"
+                        : validacaoTranche?.bloqueia
+                          ? "text-destructive"
+                          : validacaoTranche?.status === "sem_prioritario"
+                            ? "text-amber-600"
+                            : "text-green-700"
+                    }`}
+                  >
+                    {validandoTranche
+                      ? "Validando no Prioritário..."
+                      : validacaoTranche?.mensagem}
                   </p>
                 )}
               </div>
+
               <div><Label>Localidade</Label><CopyableInput value={dados.nome_lcd} /></div>
               <div><Label>Código IBGE</Label><CopyableInput value={dados.codigo_ibge_municipio} /></div>
               <div><Label>UF</Label><CopyableInput value={dados.uf} /></div>
@@ -976,7 +1089,7 @@ export default function AnaliseSolicitacao() {
                 )}
               </div>
               <div><Label>Tipo de atendimento</Label><CopyableInput value={form.tipo_atendimento} /></div>
-              <div><Label>Tranche</Label><CopyableInput value={trancheEdit ?? dados.tranche} /></div>
+              <div><Label>Tranche</Label><CopyableInput value={trancheAtual ?? "Sem tranche"} /></div>
             </div>
             
             <div>
