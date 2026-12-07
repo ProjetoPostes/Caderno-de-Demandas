@@ -1060,7 +1060,7 @@ export default function AnaliseSolicitacao() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NULO}>Não informado</SelectItem>
-                  <SelectItem value={RESULTADO_ENBPAR} className="text-emerald-700 dark:text-emerald-400">Cadastrar EnbPar</SelectItem>
+                  <SelectItem value={RESULTADO_ENBPAR}>Cadastrar EnbPar</SelectItem>
                   <SelectItem value="aprovado">Aprovado</SelectItem>
                   <SelectItem value="reprovado">Reprovado</SelectItem>
                   <SelectItem value="pendente_complementacao">Pendente de complementação</SelectItem>
