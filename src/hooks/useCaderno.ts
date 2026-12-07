@@ -69,11 +69,12 @@ async function upsertLocalidade(
   return (data as { id_loc: number } | null)?.id_loc ?? null;
 }
 
-export function useCaderno(limit?: number) {
+export function useCaderno(limit?: number, carregar = true) {
   const queryClient = useQueryClient();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["caderno", limit ?? "all"],
+    enabled: carregar,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_caderno_full", {
         p_show_deleted: false,

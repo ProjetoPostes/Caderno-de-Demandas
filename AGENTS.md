@@ -40,3 +40,4 @@
 - Works XLSX export maps filtered RPC rows through tested `src/lib/obrasExportacao.ts` (`obraParaPlanilha`, `id_obra` as the first column) and downloads every filtered work via `listarTodasObrasFiltradas`, never just the visible page.
 - OS analysis: `coordenada_x/y_solicitacao` = decimal degrees, `coordenada_x/y_utm` = UTM; the untyped pair is computed on screen by tested `converterCoordenadas`.
 - OS map: Leaflet + keyless Esri satellite tiles.
+- The Caderno screen pages and filters in the database via `get_caderno_filtrado` (SQL kept by the user; filter mapping in tested `src/lib/cadernoFiltro.ts`), falling back to `get_caderno_full` + local filtering only while the RPC is missing; avoids loading the whole base in the browser.

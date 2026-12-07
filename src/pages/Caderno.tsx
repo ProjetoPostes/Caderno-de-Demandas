@@ -1,6 +1,7 @@
-import { cpfContem, normalizarNumeroObra } from "@/lib/normalizacaoBusca";
 import { useState, useMemo, useEffect } from "react";
-import { useAnalisesAtuaisPendencias } from "@/hooks/useAnaliseOs";
+import { useQueryClient } from "@tanstack/react-query";
+import { buscarPaginaCaderno, useCadernoFiltrado } from "@/hooks/useCadernoFiltrado";
+import type { FiltrosCaderno } from "@/lib/cadernoFiltro";
 import { useNavigate } from "react-router-dom";
 import { useCaderno } from "@/hooks/useCaderno";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -112,7 +113,8 @@ function lerFiltroMulti(chave: string): string[] {
 }
 
 export default function Caderno() {
-  const { data, isLoading, updateCaderno, bulkUpdateCaderno, isBulkUpdating } = useCaderno();
+  const { updateCaderno, bulkUpdateCaderno, isBulkUpdating } = useCaderno(undefined, false);
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { canEdit, isAdmin, isOperadorChefe } = useUserRole();
   const canEditPrioridade = isAdmin || isOperadorChefe;
@@ -133,11 +135,6 @@ export default function Caderno() {
     sessionStorage.setItem("caderno:filterPendencia", JSON.stringify(filterPendencia));
     sessionStorage.setItem("caderno:filterObra", filterObra);
   }, [filterObra, search, filterStatus, filterRegional, filterTranche, filterTipoCarta, filterPendencia]);
-  const { data: analisesAtuais } = useAnalisesAtuaisPendencias();
-  const analisesPorOs = useMemo(
-    () => new Map((analisesAtuais ?? []).map((a) => [a.id_os, a])),
-    [analisesAtuais],
-  );
   const [currentPage, setCurrentPage] = useState(1);
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<CadernoType | null>(null);
@@ -166,60 +163,16 @@ export default function Caderno() {
     resolver: zodResolver(formSchema),
   });
 
-  const filteredData = useMemo(() => {
-    let result = [...data];
-    if (search) {
-      const searchLower = search.toLowerCase();
-      result = result.filter(
-        (item) =>
-          item.numos.toString().includes(search) ||
-          item.nomecli?.toLowerCase().includes(searchLower) ||
-          item.numcpf?.includes(search) ||
-          cpfContem(item.numcpf, search) ||
-          (/^\d+$/.test(search.trim()) && normalizarNumeroObra(String(item.numos)).includes(normalizarNumeroObra(search)))
-      );
-    }
-    if (filterStatus.length) {
-      result = result.filter((item) => filterStatus.includes(String(item.status ?? "")));
-    }
-    if (filterRegional.length) {
-      result = result.filter((item) => filterRegional.includes(String(item.regional ?? "")));
-    }
-    if (filterObra) {
-      result = result.filter((item) => normalizarNumeroObra(String(item.numobra ?? "")).toLowerCase().includes(normalizarNumeroObra(filterObra).toLowerCase()));
-    }
-    if (filterTranche.length) {
-      result = result.filter((item) => filterTranche.includes(String(item.tranche ?? "")));
-    }
-    if (filterTipoCarta.length) {
-      result = result.filter((item) => filterTipoCarta.includes(String(item.tipo_carta_enviada ?? "")));
-    }
-    if (filterPendencia.length) {
-      result = result.filter((item) => {
-        const a = analisesPorOs.get(item.id);
-        if (!a) return true; // sem análise: tudo pendente
-        return filterPendencia.some((pend) => { switch (pend) {
-          case "municipio": return a.validacao_municipio === null;
-          case "cpf": return a.validacao_cpf === null;
-          case "enquadramento":
-            return !a.enquadramento_beneficiario || a.enquadramento_beneficiario.toLowerCase().startsWith("pendente");
-          case "coordenadas": return a.coordenadas_conferidas === null;
-          case "comunidade": return a.comunidade_validada === null;
-          case "consumidor": return a.nome_consumidor_validado === null;
-          case "casa": return !a.casa;
-          default: return true;
-        } });
-      });
-    }
-    return result;
-  }, [data, filterObra, search, filterStatus, filterRegional, filterTranche, filterTipoCarta, filterPendencia, analisesPorOs]);
-
-  const paginatedData = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredData.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredData, currentPage]);
-
-  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+  const filtros = useMemo<FiltrosCaderno>(() => ({
+    search, numObra: filterObra, status: filterStatus, regional: filterRegional,
+    tranche: filterTranche, tipoCarta: filterTipoCarta, pendencias: filterPendencia,
+  }), [search, filterObra, filterStatus, filterRegional, filterTranche, filterTipoCarta, filterPendencia]);
+  const pagina = useCadernoFiltrado(queryClient, filtros, currentPage, ITEMS_PER_PAGE);
+  const isLoading = pagina.isLoading;
+  const paginatedData = pagina.data?.rows ?? [];
+  const totalFiltrado = pagina.data?.total ?? 0;
+  const opcoes = pagina.data?.opcoes;
+  const totalPages = Math.ceil(totalFiltrado / ITEMS_PER_PAGE);
 
   const numobrasPagina = useMemo(() => paginatedData.map((item) => item.numobra), [paginatedData]);
   const { data: obrasIds } = useObrasIdsPorNumero(numobrasPagina);
@@ -300,8 +253,15 @@ export default function Caderno() {
     setEditDrawerOpen(false);
   };
 
-  const handleExport = () => {
-    const exportData = filteredData.map((item) => ({
+  const handleExport = async () => {
+    let todas;
+    try {
+      todas = (await buscarPaginaCaderno(queryClient, filtros, 1, Math.max(totalFiltrado, 1))).rows;
+    } catch (err) {
+      toast.error(`Erro ao exportar: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    const exportData = todas.map((item) => ({
       NUMOS: item.numos,
       NUMOBRA: item.numobra,
       STATUS: item.status,
@@ -338,12 +298,12 @@ export default function Caderno() {
     setSelectedItems([]);
   };
 
-  const statuses = [...new Set(data.map((d) => d.status).filter(Boolean))];
-  const regionais = [...new Set(data.map((d) => d.regional).filter(Boolean))];
-  const tranches = [...new Set(data.map((d) => d.tranche).filter(Boolean))];
-  const tiposCartas = [...new Set(data.map((d) => d.tipo_carta_enviada).filter(Boolean))] as string[];
-  const responsaveis = [...new Set(data.map((d) => d.responsavel).filter(Boolean))] as string[];
-  const criteriosFromData = [...new Set(data.map((d) => d.criterio).filter(Boolean))] as string[];
+  const statuses = opcoes?.status ?? [];
+  const regionais = opcoes?.regional ?? [];
+  const tranches = opcoes?.tranche ?? [];
+  const tiposCartas = opcoes?.tipo_carta ?? [];
+  const responsaveis = opcoes?.responsavel ?? [];
+  const criteriosFromData = opcoes?.criterio ?? [];
   const criterios = [...new Set([...staticCriterios, ...criteriosFromData, ...(selectedItem?.criterio ? [selectedItem.criterio] : [])])];
 
   if (isLoading) {
@@ -364,7 +324,7 @@ export default function Caderno() {
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Buscar por OS, Nome ou CPF..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+                <Input placeholder="Buscar por OS, Nome ou CPF..." value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} className="pl-8" />
               </div>
               <Input className="w-[150px]" aria-label="Nº Obra" placeholder="Nº Obra" value={filterObra} onChange={e => { setFilterObra(e.target.value); setCurrentPage(1); }} />
               <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Status" opcoes={statuses.map((v) => ({ value: String(v), label: String(v) }))} valor={filterStatus} onChange={(v) => { setFilterStatus(v); setCurrentPage(1); }} />
@@ -485,7 +445,7 @@ export default function Caderno() {
               <ScrollBar orientation="horizontal" />
             </ScrollArea>
             <div className="flex items-center justify-between px-4 py-3 border-t">
-              <div className="text-sm text-muted-foreground">Mostrando {filteredData.length > 0 ? ((currentPage - 1) * ITEMS_PER_PAGE) + 1 : 0} a {Math.min(currentPage * ITEMS_PER_PAGE, filteredData.length)} de {filteredData.length}</div>
+              <div className="text-sm text-muted-foreground">Mostrando {totalFiltrado > 0 ? ((currentPage - 1) * ITEMS_PER_PAGE) + 1 : 0} a {Math.min(currentPage * ITEMS_PER_PAGE, totalFiltrado)} de {totalFiltrado}</div>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}><ChevronLeft className="h-4 w-4" /></Button>
                 <span className="text-sm">Página {currentPage} de {totalPages || 1}</span>
