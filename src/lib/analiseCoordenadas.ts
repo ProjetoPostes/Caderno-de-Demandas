@@ -105,3 +105,9 @@ export function converterCoordenadas(f: CamposCoordenadas): Partial<CamposCoorde
   }
   return null;
 }
+
+/** Distância (m) entre a UC (sempre UTM: latitude_uc = X/Leste, longitude_uc = Y/Norte; corrige se invertidos) e a OS em UTM. */
+export function distanciaUcUtm(ucA: number, ucB: number, osX: number, osY: number): number {
+  const [x, y] = ucA > 1_000_000 && ucB < 1_000_000 ? [ucB, ucA] : [ucA, ucB];
+  return Math.hypot(osX - x, osY - y);
+}
