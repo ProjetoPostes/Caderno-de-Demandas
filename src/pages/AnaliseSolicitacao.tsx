@@ -53,7 +53,7 @@ import {
 const NULO = "__nulo__";
 
 type TriState = "conforme" | "nao_conforme" | null;
-type Resultado = "aprovado" | "reprovado" | "pendente_complementacao" | null;
+type Resultado = "aprovado" | "reprovado" | "Pronto para cadastro" | "pendente_complementacao" | null;
 
 interface FormState {
   nome_municipio_validado: string;
