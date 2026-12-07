@@ -28,3 +28,10 @@ test("a validação envia a observação digitada para o campo obs", () => {
   const dados = dadosValidacaoObra({ tipo_atendimento: null, analise_obra: null, cadastro_enbpar: null, check_txt: null, obs: "Poste a conferir" });
   expect(dados.obs).toBe("Poste a conferir");
 });
+
+test("TXT validado é enviado para txt_ucs e permite substituir o conteúdo anterior", () => {
+  const base = { tipo_atendimento: null, analise_obra: null, cadastro_enbpar: null, check_txt: "Sim" };
+  expect(dadosValidacaoObra({ ...base, txt_ucs: "00123\r\n456" }).txt_ucs).toBe("00123\r\n456");
+  expect(dadosValidacaoObra({ ...base, txt_ucs: "789" }).txt_ucs).toBe("789");
+  expect(dadosValidacaoObra(base)).not.toHaveProperty("txt_ucs");
+});

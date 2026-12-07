@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Building2, Link2, Loader2, Pencil, Save, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAnalistas } from "@/hooks/useAnaliseOs";
 import { useObraOsList } from "@/hooks/useTabelasOperacionais";
+import { baixarTxtUcs, conferirTxtUcs, RESULTADO_ENBPAR, ucsDoTxt } from "@/lib/validacaoEnbparTxt";
 import { dadosValidacaoObra } from "@/lib/validacaoObra";
 import { decidirVinculoOds, type RegistroOds } from "@/lib/vinculoOds";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,7 +21,7 @@ import { HistoricoObraButton } from "@/components/HistoricoObraButton";
 import { PresencaAvatares } from "@/components/PresencaAvatares";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
-  useSalvarValidacaoObra, useTiposQuantitativos,
+  useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra,
 } from "@/hooks/useValidacaoObra";
 import {
   FileText,
@@ -44,7 +45,7 @@ const formatarData = (v: string | null | undefined) => {
   const d = new Date(`${v.slice(0, 10)}T00:00:00`);
   return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString("pt-BR");
 };
-const rotuloResultado = (r: string | null) => (r === "aprovado" ? "Aprovado" : r === "reprovado" ? "Não aprovado" : "Pendente");
+const rotuloResultado = (r: string | null) => (r === RESULTADO_ENBPAR ? RESULTADO_ENBPAR : r === "aprovado" ? "Aprovado" : r === "reprovado" ? "Não aprovado" : "Pendente");
 const varianteResultado = (r: string | null): "default" | "destructive" | "secondary" =>
   r === "aprovado" ? "default" : r === "reprovado" ? "destructive" : "secondary";
 const comAtual = (lista: string[], atual: string | null) => (atual && !lista.includes(atual) ? [...lista, atual] : lista);
@@ -77,7 +78,7 @@ export default function ValidacaoObra() {
   const { data: osList, isLoading: loadingOs } = useObraOsList(idObra);
   const primeiraOs = osList?.[0];
 
-  const [form, setForm] = useState({ tipo_atendimento: null as string | null, analise_obra: null as string | null, cadastro_enbpar: null as string | null, check_txt: null as string | null, ods: "", status_ods: "", responsavel: null as string | null, obs: "" });
+  const [form, setForm] = useState({ tipo_atendimento: null as string | null, analise_obra: null as string | null, cadastro_enbpar: null as string | null, check_txt: null as string | null, txt_ucs: null as string | null, ods: "", status_ods: "", responsavel: null as string | null, obs: "" });
   const [formInicial, setFormInicial] = useState<string>("");
   useEffect(() => {
     if (!obra) return;
@@ -87,6 +88,7 @@ export default function ValidacaoObra() {
       analise_obra: obra.analise_obra ?? null,
       cadastro_enbpar: obra.cadastro_enbpar ?? null,
       check_txt: ct === null || ct === undefined ? null : ct === true || ct === "Sim" || ct === "true" ? "Sim" : "Não",
+      txt_ucs: obra.txt_ucs ?? null,
       ods: obra.ods ?? "",
       status_ods: obra.status_ods ?? "",
       responsavel: obra.responsavel ?? null,
@@ -95,6 +97,31 @@ export default function ValidacaoObra() {
     setForm(inicial);
     setFormInicial(JSON.stringify(inicial));
   }, [obra]);
+
+  const arquivoTxt = useRef<HTMLInputElement>(null);
+  const [conferindoTxt, setConferindoTxt] = useState(false);
+  const [mensagemTxt, setMensagemTxt] = useState<string | null>(null);
+  const [erroTxt, setErroTxt] = useState(false);
+  const importarTxt = async (arquivo?: File) => {
+    if (!arquivo || !idObra || conferindoTxt) return;
+    setConferindoTxt(true);
+    try {
+      if (!/\.txt$/i.test(arquivo.name)) throw new Error("Selecione um arquivo .txt.");
+      const conteudo = await arquivo.text();
+      const resultado = conferirTxtUcs(conteudo, await buscarUcsDaObra(idObra));
+      setMensagemTxt(resultado.mensagem);
+      setErroTxt(!resultado.ok);
+      if (!resultado.ok) return;
+      setForm(p => ({ ...p, txt_ucs: conteudo, check_txt: "Sim" }));
+      toast.success("TXT conferido. Clique em Salvar para gravar na obra.");
+    } catch (e) {
+      setErroTxt(true);
+      setMensagemTxt(`Não foi possível importar: ${(e as Error).message}`);
+    } finally {
+      setConferindoTxt(false);
+      if (arquivoTxt.current) arquivoTxt.current.value = "";
+    }
+  };
 
   const queryClient = useQueryClient();
   const [editandoOds, setEditandoOds] = useState(false);
@@ -141,12 +168,25 @@ export default function ValidacaoObra() {
 
   const salvarValidacao = useSalvarValidacaoObra(idObra ?? 0);
   const handleSalvarValidacao = async () => {
+    if (conferindoTxt || salvarValidacao.isPending) return;
+    setConferindoTxt(true);
     try {
+      if (form.txt_ucs !== (obra?.txt_ucs ?? null) && form.txt_ucs !== null) {
+        const resultado = conferirTxtUcs(form.txt_ucs, await buscarUcsDaObra(idObra!));
+        if (!resultado.ok) {
+          setMensagemTxt(resultado.mensagem);
+          setErroTxt(true);
+          toast.error("As UCs do TXT não conferem mais com as OSs da obra. Revise o arquivo.");
+          return;
+        }
+      }
       await salvarValidacao.mutateAsync({ ...dadosValidacaoObra(form), data_analise: new Date().toISOString() });
       toast.success("Validação da obra salva");
     } catch (e) {
       console.error(e);
       toast.error(`Erro ao salvar: ${(e as { message?: string }).message ?? "desconhecido"}`);
+    } finally {
+      setConferindoTxt(false);
     }
   };
 
@@ -309,6 +349,20 @@ export default function ValidacaoObra() {
             <Dropdown label="Análise da obra" value={form.analise_obra} options={OPCOES_ANALISE_OBRA} onChange={(v) => setForm((p) => ({ ...p, analise_obra: v }))} />
             <Dropdown label="Cadastro ENBPar" value={form.cadastro_enbpar} options={OPCOES_CADASTRO_ENBPAR} onChange={(v) => setForm((p) => ({ ...p, cadastro_enbpar: v }))} />
             <Dropdown label="Check TXT" value={form.check_txt} options={["Sim", "Não"]} onChange={(v) => setForm((p) => ({ ...p, check_txt: v }))} />
+            <div className="space-y-2 rounded-md border p-3">
+              <Label className="text-xs">TXT de UCs da obra</Label>
+              <p className="text-xs text-muted-foreground">Uma UC por linha. Todas devem constar nas OSs desta obra.</p>
+              <input ref={arquivoTxt} type="file" accept=".txt,text/plain" aria-label="Arquivo TXT de UCs" className="hidden" onChange={e => void importarTxt(e.target.files?.[0])} />
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" disabled={conferindoTxt || salvarValidacao.isPending} onClick={() => arquivoTxt.current?.click()}>
+                  {conferindoTxt ? "Conferindo UCs..." : obra.txt_ucs || form.txt_ucs ? "Substituir TXT" : "Importar TXT de UCs"}
+                </Button>
+                {obra.txt_ucs && <Button type="button" variant="outline" size="sm" onClick={() => baixarTxtUcs(obra.txt_ucs!, obra.num_obra ?? String(idObra))}>Baixar TXT</Button>}
+              </div>
+              {obra.txt_ucs && <p className="text-xs text-muted-foreground">{ucsDoTxt(obra.txt_ucs).length} UCs no TXT salvo.</p>}
+              {form.txt_ucs !== (obra.txt_ucs ?? null) && <p className="text-xs text-muted-foreground">Novo TXT conferido, aguardando salvar. O download mantém o arquivo salvo até a substituição.</p>}
+              {mensagemTxt && <p role={erroTxt ? "alert" : "status"} className={`max-h-32 overflow-auto break-words text-xs ${erroTxt ? "text-destructive" : "text-[hsl(var(--success))]"}`}>{mensagemTxt}</p>}
+            </div>
             <div className="space-y-1">
               <Label className="text-xs">Data da análise</Label>
               <Input readOnly className="h-9 bg-muted/40 text-sm" value={obra.data_analise ? new Date(obra.data_analise).toLocaleString("pt-BR") : "Preenchida ao salvar"} />
@@ -330,7 +384,7 @@ export default function ValidacaoObra() {
             <Textarea id="obra-obs" rows={3} className="text-sm" value={form.obs} onChange={(event) => setForm((p) => ({ ...p, obs: event.target.value }))} />
           </div>
           <div className="mt-4 flex justify-end">
-            <Button onClick={handleSalvarValidacao} disabled={salvarValidacao.isPending}>
+            <Button onClick={handleSalvarValidacao} disabled={salvarValidacao.isPending || conferindoTxt}>
               {salvarValidacao.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Salvar validação
             </Button>
           </div>
@@ -546,7 +600,7 @@ export default function ValidacaoObra() {
                     <TableCell className="text-sm font-medium">{os.cliente?.nome ?? "Cliente não informado"}</TableCell>
                     <TableCell className="font-mono text-xs">{os.num_os}</TableCell>
                     <TableCell className="font-mono text-xs">{os.tranche}</TableCell>
-                    <TableCell><Badge variant={varianteResultado(os.resultado_analise)}>{rotuloResultado(os.resultado_analise)}</Badge></TableCell>
+                    <TableCell><Badge className={os.resultado_analise === RESULTADO_ENBPAR ? "bg-emerald-700 text-white" : undefined} variant={varianteResultado(os.resultado_analise)}>{rotuloResultado(os.resultado_analise)}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

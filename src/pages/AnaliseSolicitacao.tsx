@@ -1,3 +1,4 @@
+import { erroResultadoEnbpar, RESULTADO_ENBPAR } from "@/lib/validacaoEnbparTxt";
 import { PresencaAvatares } from "@/components/PresencaAvatares";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -53,7 +54,7 @@ import {
 const NULO = "__nulo__";
 
 type TriState = "conforme" | "nao_conforme" | null;
-type Resultado = "aprovado" | "reprovado" | "Pronto para cadastro" | "pendente_complementacao" | null;
+type Resultado = "Cadastrar EnbPar" | "aprovado" | "reprovado" | "Pronto para cadastro" | "pendente_complementacao" | null;
 
 interface FormState {
   nome_municipio_validado: string;
@@ -550,6 +551,8 @@ export default function AnaliseSolicitacao() {
 
   const executarSalvamento = async (concluir: boolean) => {
     if (!idOs || salvar.isPending) return;
+    const erroEnbpar = erroResultadoEnbpar(form.resultado_analise, trancheEdit ?? os.data?.tranche);
+    if (erroEnbpar) { toast.error(erroEnbpar); return; }
     if (!validarCoordenadasObrigatorias()) return;
     if (trancheAlterada) {
       if (validandoTranche || !validacaoTranche) { toast.error("Aguarde a validação da tranche."); return; }
@@ -581,6 +584,8 @@ export default function AnaliseSolicitacao() {
   };
 
   const handleConcluir = () => {
+    const erroEnbpar = erroResultadoEnbpar(form.resultado_analise, trancheEdit ?? os.data?.tranche);
+    if (erroEnbpar) { toast.error(erroEnbpar); return; }
     if (!validarCoordenadasObrigatorias()) return;
     const pendentes = obrigatorios.filter((c) => !c.ok);
     if (pendentes.length > 0) {
@@ -1055,6 +1060,7 @@ export default function AnaliseSolicitacao() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NULO}>Não informado</SelectItem>
+                  <SelectItem value={RESULTADO_ENBPAR} className="text-emerald-700 dark:text-emerald-400">Cadastrar EnbPar</SelectItem>
                   <SelectItem value="aprovado">Aprovado</SelectItem>
                   <SelectItem value="reprovado">Reprovado</SelectItem>
                   <SelectItem value="pendente_complementacao">Pendente de complementação</SelectItem>

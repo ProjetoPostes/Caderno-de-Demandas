@@ -1,0 +1,34 @@
+export const RESULTADO_ENBPAR = "Cadastrar EnbPar";
+
+export function erroResultadoEnbpar(resultado: string | null, tranche: string | null | undefined): string | null {
+  return resultado === RESULTADO_ENBPAR && !tranche?.trim()
+    ? "Para selecionar 'Cadastrar EnbPar', a OS deve estar vinculada a uma tranche."
+    : null;
+}
+
+export function ucsDoTxt(conteudo: string): string[] {
+  return conteudo.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).map(linha => linha.trim()).filter(Boolean);
+}
+
+export function conferirTxtUcs(conteudo: string, cadastradas: (string | null)[]) {
+  const ucs = ucsDoTxt(conteudo);
+  if (!ucs.length) return { ok: false, ucs, mensagem: "O TXT está vazio. Informe uma UC por linha." };
+  const invalidas = ucs.filter(uc => !/^\d+$/.test(uc));
+  if (invalidas.length) return { ok: false, ucs, mensagem: `Cada linha deve conter apenas o número da UC. Linhas inválidas: ${invalidas.join(", ")}` };
+  const existentes = new Set(cadastradas.filter(Boolean).map(uc => uc!.trim()));
+  const ausentes = [...new Set(ucs.filter(uc => !existentes.has(uc)))];
+  return { ok: !ausentes.length, ucs, mensagem: ausentes.length
+    ? `UCs não encontradas nas OSs desta obra: ${ausentes.join(", ")}`
+    : `${ucs.length} de ${ucs.length} UCs conferidas com as OSs.` };
+}
+
+export function baixarTxtUcs(conteudo: string, numeroObra: string) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ucs_obra_${numeroObra.replace(/[^\w-]/g, "_")}.txt`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

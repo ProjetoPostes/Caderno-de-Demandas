@@ -14,6 +14,7 @@ export interface ObraValidacao {
   analise_obra: string | null;
   cadastro_enbpar: string | null;
   check_txt: string | boolean | null;
+  txt_ucs?: string | null;
   data_analise: string | null;
   responsavel: string | null;
   obs?: string | null;
@@ -128,4 +129,18 @@ export function useExcluirQuantitativo(idObra: number) {
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["quantitativos-obra", idObra] }),
   });
+}
+
+/** Independent of the list RPC: its payload does not guarantee numero_uc. */
+export async function buscarUcsDaObra(idObra: number): Promise<(string | null)[]> {
+  const oss = await buscarTodos<{ id_os: string }>((head) => supabase.from("caderno")
+    .select("id_os", { count: "exact", head }).eq("id_obra", idObra).is("deleted_at", null).order("id_os"));
+  const ucs: (string | null)[] = [];
+  for (let i = 0; i < oss.length; i += 100) {
+    const analises = await buscarTodos<{ numero_uc: string | null }>((head) => supabase.from("analise_os")
+      .select("id_analise,numero_uc", { count: "exact", head }).in("id_os", oss.slice(i, i + 100).map(os => os.id_os))
+      .eq("analise_atual", true).is("deleted_at", null).order("id_analise"));
+    ucs.push(...analises.map(a => a.numero_uc));
+  }
+  return ucs;
 }
