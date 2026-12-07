@@ -133,14 +133,26 @@ export function useExcluirQuantitativo(idObra: number) {
 
 /** Independent of the list RPC: its payload does not guarantee numero_uc. */
 export async function buscarUcsDaObra(idObra: number): Promise<(string | null)[]> {
+  return (await buscarAnalisesUcsDaObra(idObra)).map(a => a.numero_uc);
+}
+
+export async function buscarAnalisesUcsDaObra(idObra: number): Promise<{ id_analise: number; numero_uc: string | null }[]> {
   const oss = await buscarTodos<{ id_os: string }>((head) => supabase.from("caderno")
     .select("id_os", { count: "exact", head }).eq("id_obra", idObra).is("deleted_at", null).order("id_os"));
-  const ucs: (string | null)[] = [];
+  const ucs: { id_analise: number; numero_uc: string | null }[] = [];
   for (let i = 0; i < oss.length; i += 100) {
-    const analises = await buscarTodos<{ numero_uc: string | null }>((head) => supabase.from("analise_os")
+    const analises = await buscarTodos<{ id_analise: number; numero_uc: string | null }>((head) => supabase.from("analise_os")
       .select("id_analise,numero_uc", { count: "exact", head }).in("id_os", oss.slice(i, i + 100).map(os => os.id_os))
       .eq("analise_atual", true).is("deleted_at", null).order("id_analise"));
-    ucs.push(...analises.map(a => a.numero_uc));
+    ucs.push(...analises);
   }
   return ucs;
+}
+
+/** Marca TXT gerado = "Sim" nas análises atuais cujas UCs estão no TXT da obra. */
+export async function marcarTxtGeradoOs(idsAnalise: (number | string)[]) {
+  for (let i = 0; i < idsAnalise.length; i += 100) {
+    const { error } = await supabase.from("analise_os").update({ txt_gerado: "Sim" } as never).in("id_analise", idsAnalise.slice(i, i + 100) as never);
+    if (error) throw error;
+  }
 }

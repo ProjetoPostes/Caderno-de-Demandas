@@ -12,7 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAnalistas } from "@/hooks/useAnaliseOs";
 import { useObraOsList } from "@/hooks/useTabelasOperacionais";
-import { baixarTxtUcs, conferirTxtUcs, RESULTADO_ENBPAR, ucsDoTxt } from "@/lib/validacaoEnbparTxt";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { analisesComUcNoTxt, baixarTxtUcs, conferirTxtUcs, RESULTADO_ENBPAR, ucsDoTxt } from "@/lib/validacaoEnbparTxt";
 import { dadosValidacaoObra } from "@/lib/validacaoObra";
 import { decidirVinculoOds, type RegistroOds } from "@/lib/vinculoOds";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,7 @@ import { HistoricoObraButton } from "@/components/HistoricoObraButton";
 import { PresencaAvatares } from "@/components/PresencaAvatares";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
-  useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra,
+  useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra, buscarAnalisesUcsDaObra, marcarTxtGeradoOs,
 } from "@/hooks/useValidacaoObra";
 import {
   FileText,
@@ -167,21 +168,34 @@ export default function ValidacaoObra() {
   };
 
   const salvarValidacao = useSalvarValidacaoObra(idObra ?? 0);
-  const handleSalvarValidacao = async () => {
+  const [confirmarTxt, setConfirmarTxt] = useState(false);
+  const txtNovo = form.txt_ucs !== null && form.txt_ucs !== (obra?.txt_ucs ?? null);
+  const handleSalvarValidacao = async (confirmado = false) => {
     if (conferindoTxt || salvarValidacao.isPending) return;
+    if (txtNovo && !confirmado) { setConfirmarTxt(true); return; }
+    setConfirmarTxt(false);
     setConferindoTxt(true);
     try {
-      if (form.txt_ucs !== (obra?.txt_ucs ?? null) && form.txt_ucs !== null) {
-        const resultado = conferirTxtUcs(form.txt_ucs, await buscarUcsDaObra(idObra!));
+      let idsTxt: (number | string)[] = [];
+      if (txtNovo) {
+        const analises = await buscarAnalisesUcsDaObra(idObra!);
+        const resultado = conferirTxtUcs(form.txt_ucs!, analises.map(a => a.numero_uc));
         if (!resultado.ok) {
           setMensagemTxt(resultado.mensagem);
           setErroTxt(true);
           toast.error("As UCs do TXT não conferem mais com as OSs da obra. Revise o arquivo.");
           return;
         }
+        idsTxt = analisesComUcNoTxt(form.txt_ucs!, analises);
       }
-      await salvarValidacao.mutateAsync({ ...dadosValidacaoObra(form), data_analise: new Date().toISOString() });
-      toast.success("Validação da obra salva");
+      const campos = txtNovo ? { ...form, check_txt: "Sim" } : form;
+      await salvarValidacao.mutateAsync({ ...dadosValidacaoObra(campos), data_analise: new Date().toISOString() });
+      if (idsTxt.length) {
+        await marcarTxtGeradoOs(idsTxt);
+        setForm(p => ({ ...p, check_txt: "Sim" }));
+        queryClient.invalidateQueries({ queryKey: ["obra-os-list", idObra] });
+        toast.success(`Validação salva. TXT gerado marcado como Sim em ${idsTxt.length} OS(s).`);
+      } else toast.success("Validação da obra salva");
     } catch (e) {
       console.error(e);
       toast.error(`Erro ao salvar: ${(e as { message?: string }).message ?? "desconhecido"}`);
@@ -384,7 +398,21 @@ export default function ValidacaoObra() {
             <Textarea id="obra-obs" rows={3} className="text-sm" value={form.obs} onChange={(event) => setForm((p) => ({ ...p, obs: event.target.value }))} />
           </div>
           <div className="mt-4 flex justify-end">
-            <Button onClick={handleSalvarValidacao} disabled={salvarValidacao.isPending || conferindoTxt}>
+            <AlertDialog open={confirmarTxt} onOpenChange={setConfirmarTxt}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirmar TXT de UCs</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    O TXT com {form.txt_ucs ? ucsDoTxt(form.txt_ucs).length : 0} UC(s) será gravado na obra{obra?.txt_ucs ? ", substituindo o atual" : ""}. O Check TXT da obra e o TXT gerado das OSs dessas UCs serão marcados como Sim.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => handleSalvarValidacao(true)}>Confirmar e salvar</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Button onClick={() => handleSalvarValidacao()} disabled={salvarValidacao.isPending || conferindoTxt}>
               {salvarValidacao.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Salvar validação
             </Button>
           </div>
@@ -589,17 +617,19 @@ export default function ValidacaoObra() {
               <TableHeader><TableRow className="bg-muted/40">
                 <TableHead className="text-xs uppercase">Cliente</TableHead>
                 <TableHead className="text-xs uppercase">OS</TableHead>
-                 <TableHead className="text-xs uppercase">Tranche</TableHead>
+                <TableHead className="text-xs uppercase">Tranche</TableHead>
+                <TableHead className="text-xs uppercase">Check TXT</TableHead>
                 <TableHead className="w-48 text-xs uppercase">Status validação</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {(osList ?? []).length === 0 ? (
-                  <TableRow><TableCell colSpan={3} className="py-8 text-center text-xs text-muted-foreground">Nenhum cliente vinculado</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">Nenhum cliente vinculado</TableCell></TableRow>
                 ) : (osList ?? []).map((os) => (
                   <TableRow key={os.id_os} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/analise/${os.id_os}`)}>
                     <TableCell className="text-sm font-medium">{os.cliente?.nome ?? "Cliente não informado"}</TableCell>
                     <TableCell className="font-mono text-xs">{os.num_os}</TableCell>
                     <TableCell className="font-mono text-xs">{os.tranche}</TableCell>
+                    <TableCell>{os.txt_gerado ? <Badge variant={os.txt_gerado === "Sim" ? "default" : "secondary"}>{os.txt_gerado}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                     <TableCell><Badge className={os.resultado_analise === RESULTADO_ENBPAR ? "bg-emerald-700 text-white" : undefined} variant={varianteResultado(os.resultado_analise)}>{rotuloResultado(os.resultado_analise)}</Badge></TableCell>
                   </TableRow>
                 ))}

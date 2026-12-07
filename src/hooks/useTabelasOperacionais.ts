@@ -339,11 +339,28 @@ export function useObraOsCounts(idObras: number[]) {
   });
 }
 
+async function comTxtGerado<T extends { id_os: string }>(lista: T[]): Promise<(T & { txt_gerado: string | null })[]> {
+  const mapa = new Map<string, string | null>();
+  for (let i = 0; i < lista.length; i += 100) {
+    const { data, error } = await supabase.from("analise_os").select("id_os,txt_gerado")
+      .in("id_os", lista.slice(i, i + 100).map(o => o.id_os)).eq("analise_atual", true).is("deleted_at", null);
+    if (error) throw error;
+    for (const r of (data ?? []) as unknown as { id_os: string; txt_gerado: string | null }[]) mapa.set(r.id_os, r.txt_gerado);
+  }
+  return lista.map(o => ({ ...o, txt_gerado: mapa.get(o.id_os) ?? null }));
+}
+
 export function useObraOsList(idObra: number | null) {
   return useQuery({
     queryKey: ["obra-os-list", idObra],
     enabled: idObra !== null,
-    queryFn: async () => {
+    queryFn: async () => comTxtGerado(await listarObraOs(idObra)),
+  });
+}
+
+async function listarObraOs(idObra: number | null) {
+  {
+    {
       if (idObra === null) return [];
       const rapido = await supabase.rpc("get_obra_os_list", { p_id_obra: idObra });
       if (!rapido.error && Array.isArray(rapido.data)) {
@@ -413,8 +430,8 @@ export function useObraOsList(idObra: number | null) {
           num_kit: Number(analise?.num_kit) || 0,
         };
       });
-    },
-  });
+    }
+  }
 }
 
 // ---------- OSs DO CLIENTE (prioritário) ----------

@@ -20,3 +20,10 @@ test("TXT vazio ou contendo múltiplas colunas não pode substituir o salvo", ()
   expect(conferirTxtUcs("\n \n", []).ok).toBe(false);
   expect(conferirTxtUcs("123;456", ["123", "456"]).ok).toBe(false);
 });
+
+import { analisesComUcNoTxt } from "./validacaoEnbparTxt";
+test("só as OSs com UC no TXT recebem TXT gerado", () => {
+  expect(analisesComUcNoTxt("111\n222\n", [
+    { id_analise: 1, numero_uc: "111" }, { id_analise: 2, numero_uc: "333" }, { id_analise: 3, numero_uc: " 222 " }, { id_analise: 4, numero_uc: null },
+  ])).toEqual([1, 3]);
+});

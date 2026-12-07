@@ -32,3 +32,9 @@ export function baixarTxtUcs(conteudo: string, numeroObra: string) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+/** Análises cujas UCs aparecem no TXT; essas OSs recebem TXT gerado = "Sim". */
+export function analisesComUcNoTxt(conteudo: string, analises: { id_analise: number | string; numero_uc: string | null }[]) {
+  const ucs = new Set(ucsDoTxt(conteudo));
+  return analises.filter(a => a.numero_uc && ucs.has(a.numero_uc.trim())).map(a => a.id_analise);
+}
