@@ -89,6 +89,8 @@ interface FormState {
   nome_consumidor_validado: boolean | null;
   numero_uc: string;
   data_ligacao: string;
+  latitude_uc: string;
+  longitude_uc: string;
   distancia_cadastro_ligacao_m: string;
   critica_distancia: string;
   observacao_unidade_consumidora: string;
@@ -132,6 +134,8 @@ const emptyForm = (): FormState => ({
   nome_consumidor_validado: null,
   numero_uc: "",
   data_ligacao: "",
+  latitude_uc: "",
+  longitude_uc: "",
   distancia_cadastro_ligacao_m: "",
   critica_distancia: "",
   observacao_unidade_consumidora: "",
@@ -416,6 +420,8 @@ export default function AnaliseSolicitacao() {
       nome_consumidor_validado: a.nome_consumidor_validado,
       numero_uc: txt(a.numero_uc),
       data_ligacao: txt(a.data_ligacao),
+      latitude_uc: num(a.latitude_uc),
+      longitude_uc: num(a.longitude_uc),
       distancia_cadastro_ligacao_m: num(a.distancia_cadastro_ligacao_m),
       critica_distancia: txt(a.critica_distancia),
       observacao_unidade_consumidora: txt(a.observacao_unidade_consumidora),
@@ -516,6 +522,8 @@ export default function AnaliseSolicitacao() {
     nome_consumidor_validado: form.nome_consumidor_validado,
     numero_uc: nullIfEmpty(form.numero_uc),
     data_ligacao: nullIfEmpty(form.data_ligacao),
+    latitude_uc: parseNumero(form.latitude_uc),
+    longitude_uc: parseNumero(form.longitude_uc),
     distancia_cadastro_ligacao_m: parseNumero(form.distancia_cadastro_ligacao_m),
     critica_distancia: nullIfEmpty(form.critica_distancia),
     observacao_unidade_consumidora: nullIfEmpty(form.observacao_unidade_consumidora),
@@ -1003,6 +1011,8 @@ export default function AnaliseSolicitacao() {
               </div>
               <div><Label>Número da UC</Label><CopyableInput value={form.numero_uc} /></div>
               <div><Label>Data de ligação</Label><CopyableInput value={form.data_ligacao} /></div>
+              <div><Label>Latitude da UC</Label><Input value={form.latitude_uc} onChange={(e) => set("latitude_uc", e.target.value)} inputMode="decimal" placeholder="Ex.: -23,550520" /></div>
+              <div><Label>Longitude da UC</Label><Input value={form.longitude_uc} onChange={(e) => set("longitude_uc", e.target.value)} inputMode="decimal" placeholder="Ex.: -46,633308" /></div>
               <div><Label>Distância cadastro/ligação (m)</Label><Input value={form.distancia_cadastro_ligacao_m} onChange={(e) => set("distancia_cadastro_ligacao_m", e.target.value)} inputMode="decimal" /></div>
               <div><Label>Crítica de distância</Label><CopyableInput value={form.critica_distancia} /></div>
               <div><Label htmlFor="num_padrao">Padrão</Label><Input id="num_padrao" value={form.num_padrao} onChange={(e) => {const apenasNumeros = e.target.value.replace(/\D/g, "");set("num_padrao", apenasNumeros);}} inputMode="numeric"placeholder="0"/></div>

@@ -78,6 +78,8 @@ export interface AnaliseOsRow {
   nome_consumidor_validado: boolean | null;
   numero_uc: string | null;
   data_ligacao: string | null;
+  latitude_uc?: number | null;
+  longitude_uc?: number | null;
   distancia_cadastro_ligacao_m: number | null;
   critica_distancia: string | null;
   observacao_unidade_consumidora: string | null;
