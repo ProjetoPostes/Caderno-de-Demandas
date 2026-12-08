@@ -60,6 +60,8 @@ type PrioritarioRowExt = Prioritario & {
   nome_alterado?: boolean | null;
   cpf_alterado?: boolean | null;
   municipio_alterado?: boolean | null;
+  municipio?: string | null;
+  distancia_enbpar_m?: number | string | null;
 };
 
 // Contagens apenas para exibição (derivadas dos registros existentes)
@@ -223,12 +225,12 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
   const [erros, setErros] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
   const [consultandoMunicipio, setConsultandoMunicipio] = useState(false);
-  const [distanciaEnbpar, setDistanciaEnbpar] = useState("");
   const { data: osList, isLoading: loadingOs } = usePrioritarioOsList(selected?.id_cliente, selected?.cpf_corrigido);
   const { data: municipios = [] } = useMunicipiosLocalidade();
-  useEffect(() => {
-    setDistanciaEnbpar("");
-  }, [selected?.id, selected?.latitude, selected?.longitude, selected?.latitude_enbpar, selected?.longitude_enbpar]);
+  const distanciaSalva = selected?.distancia_enbpar_m != null && String(selected.distancia_enbpar_m).trim() !== "" ? Number(selected.distancia_enbpar_m) : null;
+  const distanciaEnbpar = distanciaSalva != null && Number.isFinite(distanciaSalva)
+    ? `${distanciaSalva.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
+    : "";
   const calcularDistanciaEnbpar = () => {
     if (!selected) return;
     const distancia = distanciaPrioritarioEnbpar(
@@ -238,11 +240,10 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
       selected.longitude_enbpar,
     );
     if (distancia === null) {
-      setDistanciaEnbpar("");
       toast.error("Informe latitude e longitude válidas no Prioritário e na ENBPAR.");
       return;
     }
-    setDistanciaEnbpar(`${distancia.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`);
+    alterarCampo("distancia_enbpar_m", Math.round(distancia * 100) / 100);
   };
   const validarMunicipio = async () => {
     if (!selected) return;
@@ -277,7 +278,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
       setConsultandoMunicipio(false);
     }
   };
-  const alterarCampo = (campo: keyof PrioritarioRowExt, valor: string | boolean | null) => {
+  const alterarCampo = (campo: keyof PrioritarioRowExt, valor: string | number | boolean | null) => {
     setSelected((atual) => atual ? { ...atual, [campo]: valor } : null);
     setErros((e) => { const { [campo as string]: _, ...resto } = e; return resto; });
   };
@@ -503,7 +504,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                     <div className="grid grid-cols-2 gap-3">
                       <Campo label="CPF" value={selected.cpf_corrigido ? maskCpf(selected.cpf_corrigido) : null} copy mono />
                       <Campo label="Controle" value={selected.controle} copy />
-                      <Campo label="Identificação" value={selected.identificacao} copy />
+                      <Campo label="Município" value={selected.municipio} copy />
                       <Campo label="Alocação" value={selected.alocacao} />
                     </div>
                   </Secao>
@@ -621,6 +622,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                 <Secao icon={<MapPin className="h-4 w-4" />} titulo="Localização">
                   <div className="grid gap-3 md:grid-cols-2">
                     <Campo label="Endereço" value={selected.endereco} copy />
+                    <Campo label="Município" value={selected.municipio} copy />
                     <Campo label="Coordenadas" value={mapa?.texto ?? null} copy mono />
                   </div>
                   <div className="mt-4 grid gap-4 md:grid-cols-3">

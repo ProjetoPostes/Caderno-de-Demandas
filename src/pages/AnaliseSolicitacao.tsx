@@ -225,8 +225,8 @@ export default function AnaliseSolicitacao() {
   useEffect(() => {
     if (!cpfCliente) { setCoordPrioritario(null); return; }
     let ativo = true;
-    supabase.from("prioritario").select("latitude, longitude").eq("cpf_corrigido", cpfCliente).limit(1)
-      .then(({ data }) => { if (ativo) setCoordPrioritario(((data as { latitude: unknown; longitude: unknown }[] | null)?.[0]) ?? null); });
+    supabase.from("prioritario").select("latitude_enbpar, longitude_enbpar").eq("cpf_corrigido", cpfCliente).limit(1)
+      .then(({ data }) => { const r = (data as { latitude_enbpar: unknown; longitude_enbpar: unknown }[] | null)?.[0]; if (ativo) setCoordPrioritario(r ? { latitude: r.latitude_enbpar, longitude: r.longitude_enbpar } : null); });
     return () => { ativo = false; };
   }, [cpfCliente]);
   const [opcoesCoordPrio, setOpcoesCoordPrio] = useState<RegistroPrioritarioCoord[] | null>(null);

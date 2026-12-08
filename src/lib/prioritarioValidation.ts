@@ -40,6 +40,7 @@ export interface CorrecaoPrioritario {
   nome_alterado?: boolean | null;
   cpf_alterado?: boolean | null;
   municipio_alterado?: boolean | null;
+  distancia_enbpar_m?: number | string | null;
 }
 
 /** Campo corrigido só é editável quando a respectiva validação está marcada "Sim". */
@@ -73,6 +74,11 @@ export function validarCorrecao(f: CorrecaoPrioritario): { erros: Record<string,
     cpf_alterado: f.cpf_alterado ?? null,
     municipio_alterado: f.municipio_alterado ?? null,
   };
+
+  if (f.distancia_enbpar_m !== undefined) {
+    const d = f.distancia_enbpar_m === null || String(f.distancia_enbpar_m).trim() === "" ? null : Number(String(f.distancia_enbpar_m).replace(",", "."));
+    payload.distancia_enbpar_m = d != null && Number.isFinite(d) ? d : null;
+  }
 
   if (fmtCoord(f.latitude) || fmtCoord(f.longitude)) {
     const lat = Number(fmtCoord(f.latitude));
