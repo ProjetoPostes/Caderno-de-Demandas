@@ -47,6 +47,7 @@ export interface AnaliseOsRow {
   num_padrao?: number | null;
   num_kit?: number | null;
   validacao_municipio: string | null;
+  nome_municipio_validado: string | null;
   observacao_municipio: string | null;
   validacao_cpf: string | null;
   casa: string | null;
