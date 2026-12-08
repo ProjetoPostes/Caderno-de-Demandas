@@ -466,7 +466,7 @@ useEffect(() => {
       return;
     }
     setForm({
-      nome_municipio_validado: "",
+      nome_municipio_validado: txt(a.nome_municipio_validado),
       num_padrao: a.num_padrao != null ? String(a.num_padrao) : "",
       num_kit: a.num_kit != null ? String(a.num_kit) : "",
       validacao_municipio: (a.validacao_municipio as TriState) ?? null,
@@ -575,6 +575,7 @@ useEffect(() => {
     num_padrao: parseNumero(form.num_padrao),
     num_kit: parseNumero(form.num_kit),
     validacao_municipio: form.validacao_municipio,
+    nome_municipio_validado: nullIfEmpty(form.nome_municipio_validado),
     observacao_municipio: nullIfEmpty(form.observacao_municipio),
     validacao_cpf: form.validacao_cpf,
     casa: nullIfEmpty(form.casa),
