@@ -1,3 +1,6 @@
+import { distanciaMetros } from "./analiseCoordenadas";
+import { fmtCoord } from "./coords";
+
 export interface RegistroPrioritarioCoord {
   id: string;
   tranche: string | null;
@@ -21,4 +24,27 @@ export function registrosComCoordenadas(rows: Record<string, unknown>[]): Regist
       latitude: String(r.latitude).trim(),
       longitude: String(r.longitude).trim(),
     }));
+}
+
+type Coordenada = number | string | null | undefined;
+
+function numeroCoordenada(valor: Coordenada, limite: number): number | null {
+  const texto = fmtCoord(valor);
+  const numero = Number(texto);
+  return texto && Number.isFinite(numero) && Math.abs(numero) <= limite ? numero : null;
+}
+
+/** Distância em metros entre as coordenadas do Prioritário e as coordenadas ENBPAR. */
+export function distanciaPrioritarioEnbpar(
+  latitude: Coordenada,
+  longitude: Coordenada,
+  latitudeEnbpar: Coordenada,
+  longitudeEnbpar: Coordenada,
+): number | null {
+  const lat1 = numeroCoordenada(latitude, 90);
+  const lon1 = numeroCoordenada(longitude, 180);
+  const lat2 = numeroCoordenada(latitudeEnbpar, 90);
+  const lon2 = numeroCoordenada(longitudeEnbpar, 180);
+  if (lat1 === null || lon1 === null || lat2 === null || lon2 === null) return null;
+  return distanciaMetros(lat1, lon1, lat2, lon2);
 }

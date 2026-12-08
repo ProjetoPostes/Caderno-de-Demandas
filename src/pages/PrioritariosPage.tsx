@@ -2,7 +2,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Star, Copy, Save, Loader2, AlertTriangle, CheckCircle2, MapPin, IdCard, ClipboardCheck, StickyNote, Users, SearchCheck, FileText, Download } from "lucide-react";
+import { ArrowLeft, Star, Copy, Save, Loader2, AlertTriangle, CheckCircle2, MapPin, IdCard, ClipboardCheck, StickyNote, Users, SearchCheck, FileText, Download, Ruler } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SimpleTablePage, type SortDir } from "@/components/tables/SimpleTablePage";
 import { coordsDoMapa, fmtCoord } from "@/lib/coords";
+import { distanciaPrioritarioEnbpar } from "@/lib/coordenadasPrioritario";
 import { rotaObra } from "@/lib/rotas";
 import { podeEditarCorrecao, validarCorrecao } from "@/lib/prioritarioValidation";
 import { criarCorTranche, corAlocacao, corCoordenadaValidada, corDecisao, canonicalizarDecisao, type CorBadge } from "@/lib/prioritarioCores";
@@ -222,8 +223,27 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
   const [erros, setErros] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
   const [consultandoMunicipio, setConsultandoMunicipio] = useState(false);
+  const [distanciaEnbpar, setDistanciaEnbpar] = useState("");
   const { data: osList, isLoading: loadingOs } = usePrioritarioOsList(selected?.id_cliente, selected?.cpf_corrigido);
   const { data: municipios = [] } = useMunicipiosLocalidade();
+  useEffect(() => {
+    setDistanciaEnbpar("");
+  }, [selected?.id, selected?.latitude, selected?.longitude, selected?.latitude_enbpar, selected?.longitude_enbpar]);
+  const calcularDistanciaEnbpar = () => {
+    if (!selected) return;
+    const distancia = distanciaPrioritarioEnbpar(
+      selected.latitude,
+      selected.longitude,
+      selected.latitude_enbpar,
+      selected.longitude_enbpar,
+    );
+    if (distancia === null) {
+      setDistanciaEnbpar("");
+      toast.error("Informe latitude e longitude válidas no Prioritário e na ENBPAR.");
+      return;
+    }
+    setDistanciaEnbpar(`${distancia.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`);
+  };
   const validarMunicipio = async () => {
     if (!selected) return;
     const latitude = Number(fmtCoord(selected.latitude));
@@ -635,6 +655,15 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                     <div className="space-y-2">
                       <Label htmlFor="prioritario-lng-enbpar">Longitude ENBPAR</Label>
                       <Input id="prioritario-lng-enbpar" readOnly className="bg-muted/40" placeholder="Não informado no banco" value={selected.longitude_enbpar ?? ""} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="prioritario-distancia-enbpar">Distância até ENBPAR</Label>
+                      <div className="flex gap-2">
+                        <Input id="prioritario-distancia-enbpar" readOnly className="bg-muted/40" placeholder="Clique em Calcular" value={distanciaEnbpar} />
+                        <Button type="button" variant="outline" className="shrink-0" onClick={calcularDistanciaEnbpar}>
+                          <Ruler className="mr-1 h-4 w-4" /> Calcular
+                        </Button>
+                      </div>
                     </div>
                   </div>
                   <div className="mt-4 grid gap-4 md:grid-cols-3">
