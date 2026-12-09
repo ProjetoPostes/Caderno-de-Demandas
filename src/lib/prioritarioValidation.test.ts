@@ -47,6 +47,12 @@ test("Salva atendimento e decisao no payload", () => {
   expect(vazio.payload.decisao).toBeNull();
 });
 
+test("Preserva a decisão Ajustar ao salvar o Prioritário", () => {
+  const resultado = validarCorrecao({ ...base, decisao: "Ajustar" });
+  expect(resultado.erros).toEqual({});
+  expect(resultado.payload.decisao).toBe("Ajustar");
+});
+
 import { podeEditarCorrecao as _pec } from "./prioritarioValidation";
 test("campo corrigido só é editável quando a validação é Sim", () => {
   expect(_pec(true)).toBe(true);

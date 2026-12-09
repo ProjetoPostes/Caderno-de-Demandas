@@ -613,6 +613,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                           <SelectItem value="Mantido">Mantido</SelectItem>
                           <SelectItem value="Retirado">Retirado</SelectItem>
                           <SelectItem value="Substituir">Substituir</SelectItem>
+                          <SelectItem value="Ajustar">Ajustar</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
