@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useClientesRpc, useRegionaisClientes, type Cliente } from "@/hooks/useClientesBase";
+import { useClientesRpc, useRegionaisClientes, useStatusValidacaoPorNumos, type Cliente } from "@/hooks/useClientesBase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { CopyableInput } from "@/components/CopyableInput";
 import { Loader2, Search, X, Users, Eye, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { maskCpf } from "@/lib/cpfMask";
+import { classeStatusValidacao, rotuloStatusValidacao, varianteStatusValidacao } from "@/lib/statusValidacao";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -46,6 +47,9 @@ export default function ClientesPage() {
     sortField,
     sortDir,
   });
+
+  const numosCaderno = selectedCliente?.osCaderno.map((os) => os.numos) ?? [];
+  const { data: statusValidacao = {} } = useStatusValidacaoPorNumos(numosCaderno);
 
   const clientes = data?.rows ?? [];
   const total = data?.total ?? 0;
@@ -322,12 +326,13 @@ export default function ClientesPage() {
                           <TableHead>Num Obra</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead>Controle</TableHead>
+                          <TableHead>Status validação</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {selectedCliente.osCaderno.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={4} className="text-center text-muted-foreground">
+                            <TableCell colSpan={5} className="text-center text-muted-foreground">
                               Nenhuma OS no Caderno
                             </TableCell>
                           </TableRow>
@@ -339,6 +344,14 @@ export default function ClientesPage() {
                               <TableCell>{os.status ?? "-"}</TableCell>
                               <TableCell>
                                 <Badge variant="outline">{os.controle_os ?? "-"}</Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant={varianteStatusValidacao(statusValidacao[os.numos])}
+                                  className={classeStatusValidacao(statusValidacao[os.numos])}
+                                >
+                                  {rotuloStatusValidacao(statusValidacao[os.numos])}
+                                </Badge>
                               </TableCell>
                             </TableRow>
                           ))

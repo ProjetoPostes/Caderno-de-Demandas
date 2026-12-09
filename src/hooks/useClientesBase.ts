@@ -103,3 +103,47 @@ export function useRegionaisClientes() {
     },
   });
 }
+
+/**
+ * Status de validação (resultado_analise) das análises atuais, chaveado pelo número da OS.
+ * Resolve primeiro o id_os na tabela caderno e depois lê a análise atual correspondente.
+ */
+export function useStatusValidacaoPorNumos(numos: number[]) {
+  const chave = numos.slice().sort((a, b) => a - b).join(",");
+
+  return useQuery({
+    queryKey: ["status-validacao-numos", chave],
+    enabled: numos.length > 0,
+    staleTime: 60 * 1000,
+    queryFn: async (): Promise<Record<number, string | null>> => {
+      const { data: os, error: erroOs } = await supabase
+        .from("caderno")
+        .select("num_os, id_os")
+        .in("num_os", numos)
+        .is("deleted_at", null);
+      if (erroOs) throw erroOs;
+
+      const linhas = (os ?? []) as Array<{ num_os: number; id_os: string }>;
+      const ids = linhas.map((l) => l.id_os).filter(Boolean);
+      if (ids.length === 0) return {};
+
+      const { data: analises, error: erroAnalise } = await supabase
+        .from("analise_os")
+        .select("id_os, resultado_analise")
+        .in("id_os", ids)
+        .eq("analise_atual", true)
+        .is("deleted_at", null);
+      if (erroAnalise) throw erroAnalise;
+
+      const porId = new Map(
+        ((analises ?? []) as Array<{ id_os: string; resultado_analise: string | null }>).map(
+          (a) => [a.id_os, a.resultado_analise],
+        ),
+      );
+
+      const resultado: Record<number, string | null> = {};
+      for (const l of linhas) resultado[l.num_os] = porId.get(l.id_os) ?? null;
+      return resultado;
+    },
+  });
+}
