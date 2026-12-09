@@ -350,6 +350,18 @@ async function comTxtGerado<T extends { id_os: string }>(lista: T[]): Promise<(T
   return lista.map(o => ({ ...o, txt_gerado: mapa.get(o.id_os) ?? null }));
 }
 
+/** Acrescenta o resultado da análise atual (status de validação) a cada OS da lista. */
+async function comStatusValidacao<T extends { id_os: string }>(lista: T[]): Promise<(T & { resultado_analise: string | null })[]> {
+  const mapa = new Map<string, string | null>();
+  for (let i = 0; i < lista.length; i += 100) {
+    const { data, error } = await supabase.from("analise_os").select("id_os,resultado_analise")
+      .in("id_os", lista.slice(i, i + 100).map(o => o.id_os)).eq("analise_atual", true).is("deleted_at", null);
+    if (error) throw error;
+    for (const r of (data ?? []) as unknown as { id_os: string; resultado_analise: string | null }[]) mapa.set(r.id_os, r.resultado_analise);
+  }
+  return lista.map(o => ({ ...o, resultado_analise: mapa.get(o.id_os) ?? null }));
+}
+
 export function useObraOsList(idObra: number | null) {
   return useQuery({
     queryKey: ["obra-os-list", idObra],
@@ -442,11 +454,12 @@ export function usePrioritarioOsList(idClienteInformado: number | null | undefin
     queryFn: async () => {
       const rapido = await supabase.rpc("get_prioritario_os", { p_id_cliente: idClienteInformado ?? null, p_cpf: cpf?.trim() || null });
       if (!rapido.error && Array.isArray(rapido.data)) {
-        return (rapido.data as Array<Record<string, any>>).map((r) => ({
+        const base = (rapido.data as Array<Record<string, any>>).map((r) => ({
           id_os: r.id_os, num_os: r.num_os, status: r.status ?? null, controle_os: r.controle_os ?? null,
           tranche: r.tranche ?? null, id_obra: r.id_obra ?? null,
           obra: r.obra ?? { num_obra: r.num_obra ?? null },
         })) as Array<{ id_os: string; num_os: number; status: string | null; controle_os: string | null; tranche: string | null; id_obra: number | null; obra: { num_obra: number | null } | null }>;
+        return comStatusValidacao(base);
       }
       let idCliente = idClienteInformado ?? null;
       if (idCliente == null && cpf?.trim()) {
@@ -474,7 +487,7 @@ export function usePrioritarioOsList(idClienteInformado: number | null | undefin
         if (!parte || parte.length === 0) break;
         inicio += parte.length;
       }
-      return data as Array<{
+      return comStatusValidacao(data as Array<{
         id_os: string;
         num_os: number;
         status: string | null;
@@ -482,7 +495,7 @@ export function usePrioritarioOsList(idClienteInformado: number | null | undefin
         tranche: string | null;
         id_obra: number | null;
         obra: { num_obra: number | null } | null;
-      }>;
+      }>);
     },
   });
 }

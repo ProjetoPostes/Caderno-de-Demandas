@@ -19,6 +19,7 @@ import { rotaObra } from "@/lib/rotas";
 import { podeEditarCorrecao, validarCorrecao } from "@/lib/prioritarioValidation";
 import { criarCorTranche, corAlocacao, corCoordenadaValidada, corDecisao, canonicalizarDecisao, type CorBadge } from "@/lib/prioritarioCores";
 import { usePrioritarios, useTranchesPrioritario, usePrioritarioOsList, useMunicipiosLocalidade, buscarPrioritariosFiltrados, prepararConsultaPrioritarios } from "@/hooks/useTabelasOperacionais";
+import { classeStatusValidacao, rotuloStatusValidacao, varianteStatusValidacao } from "@/lib/statusValidacao";
 import { prioritarioParaPlanilha } from "@/lib/prioritariosExportacao";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -703,12 +704,13 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                           <TableHead className="text-xs uppercase">Status</TableHead>
                           <TableHead className="text-xs uppercase">Controle OS</TableHead>
                           <TableHead className="text-xs uppercase">Tranche</TableHead>
+                          <TableHead className="text-xs uppercase">Status validação</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {(osList ?? []).length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
+                            <TableCell colSpan={6} className="py-8 text-center text-xs text-muted-foreground">
                               {loadingOs ? "Carregando..." : "Nenhuma OS vinculada a este cliente"}
                             </TableCell>
                           </TableRow>
@@ -740,6 +742,14 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                             <TableCell className="text-xs">{os.status ? <Badge variant="outline" className="text-[11px]">{os.status}</Badge> : "-"}</TableCell>
                             <TableCell className="font-mono text-xs">{os.controle_os ?? "-"}</TableCell>
                             <TableCell className="text-xs">{os.tranche ? <BadgeCor cor={corTranche(os.tranche)}>{os.tranche}</BadgeCor> : "-"}</TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={varianteStatusValidacao(os.resultado_analise)}
+                                className={classeStatusValidacao(os.resultado_analise)}
+                              >
+                                {rotuloStatusValidacao(os.resultado_analise)}
+                              </Badge>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
