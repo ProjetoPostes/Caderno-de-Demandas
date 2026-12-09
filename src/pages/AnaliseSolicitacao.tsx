@@ -813,6 +813,8 @@ useEffect(() => {
               <div><Label>Código IBGE</Label><CopyableInput value={dados.codigo_ibge_municipio} /></div>
               <div><Label>UF</Label><CopyableInput value={dados.uf} /></div>
               <div><Label>Regional</Label><CopyableInput value={dados.regional} /></div>
+              <div className="col-span-2"><Label>Endereço OS</Label><CopyableInput value={dados.dsclgr_os} /></div>
+              <div className="col-span-2"><Label>Complemento</Label><CopyableInput value={dados.complemento} /></div>
             </div>
           </CardContent>
         </Card>

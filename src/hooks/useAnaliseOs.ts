@@ -24,6 +24,8 @@ export interface OsResumo {
   codigo_ibge_municipio: string | null;
   uf: string | null;
   regional: string | null;
+  dsclgr_os: string | null;
+  complemento: string | null;
 }
 
 interface CadernoJoined {
@@ -33,6 +35,8 @@ interface CadernoJoined {
   tranche: string | null;
   status: string | null;
   id_cliente: number | null;
+  complemento: string | null;
+  dsclgr_os: string | null;
   obra: { id_obra: number; num_obra: string | null } | null;
   cliente: { cpf: string | null; nome: string | null; dt_nasc: string | null } | null;
   localidade: {
@@ -52,7 +56,7 @@ export function useOsResumo(idOs: string | undefined) {
       const { data, error } = await supabase
         .from("caderno")
         .select(
-          "id_os, num_os, datasol, tranche, status, id_cliente, obra:id_obra(id_obra, num_obra), cliente:id_cliente(cpf, nome, dt_nasc), localidade:id_loc(nome_lcd, municipio, codigo_ibge_municipio, uf, regional)",
+          "id_os, num_os, datasol, tranche, status, id_cliente, complemento, dsclgr_os, obra:id_obra(id_obra, num_obra), cliente:id_cliente(cpf, nome, dt_nasc), localidade:id_loc(nome_lcd, municipio, codigo_ibge_municipio, uf, regional)",
         )
         .eq("id_os", idOs as string)
         .maybeSingle();
@@ -76,6 +80,8 @@ export function useOsResumo(idOs: string | undefined) {
         codigo_ibge_municipio: row.localidade?.codigo_ibge_municipio ?? null,
         uf: row.localidade?.uf ?? null,
         regional: row.localidade?.regional ?? null,
+        dsclgr_os: row.dsclgr_os ?? null,
+        complemento: row.complemento ?? null,
       };
     },
   });
