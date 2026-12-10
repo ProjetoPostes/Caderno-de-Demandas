@@ -253,9 +253,9 @@ export default function AnaliseSolicitacao() {
       const lat = parseNumero(form.latitude_uc);
       const lon = parseNumero(form.longitude_uc);
       if (lat === null || lon === null || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("Preencha a latitude e a longitude da UC.");
-      const osX = parseNumero(form.coordenada_x_utm);
-      const osY = parseNumero(form.coordenada_y_utm);
-      if (osX === null || osY === null || !Number.isFinite(osX) || !Number.isFinite(osY)) throw new Error("Preencha as coordenadas da OS para obter X/Y em UTM.");
+      const osX = parseNumero(form.coordenada_x_solicitacao);
+      const osY = parseNumero(form.coordenada_y_solicitacao);
+      if (osX === null || osY === null || !Number.isFinite(osX) || !Number.isFinite(osY) || Math.abs(osX) > 90 || Math.abs(osY) > 180) throw new Error("Preencha as coordenadas da OS (graus decimais).");
       const d = distanciaUcUtm(lat, lon, osX, osY);
       set("distancia_cadastro_ligacao_m", String(Math.round(d * 100) / 100).replace(".", ","));
       toast.success("Distância calculada.");
@@ -1149,8 +1149,8 @@ useEffect(() => {
               </div>
               <div><Label>Número da UC</Label><CopyableInput value={form.numero_uc} /></div>
               <div><Label>Data de ligação</Label><CopyableInput value={form.data_ligacao} /></div>
-              <div><Label>Latitude da UC (X UTM)</Label><Input value={form.latitude_uc} onChange={(e) => set("latitude_uc", e.target.value)} inputMode="decimal" placeholder="Ex.: 816948" /></div>
-              <div><Label>Longitude da UC (Y UTM)</Label><Input value={form.longitude_uc} onChange={(e) => set("longitude_uc", e.target.value)} inputMode="decimal" placeholder="Ex.: 9356800" /></div>
+              <div><Label>Latitude da UC (X UTM 22S)</Label><Input value={form.latitude_uc} onChange={(e) => set("latitude_uc", e.target.value)} inputMode="decimal" placeholder="Ex.: 816948" /></div>
+              <div><Label>Longitude da UC (Y UTM 22S)</Label><Input value={form.longitude_uc} onChange={(e) => set("longitude_uc", e.target.value)} inputMode="decimal" placeholder="Ex.: 9356800" /></div>
               <div><Label>Distância cadastro/ligação (m)</Label><Input value={form.distancia_cadastro_ligacao_m} onChange={(e) => set("distancia_cadastro_ligacao_m", e.target.value)} inputMode="decimal" />
                 <Button type="button" variant="outline" size="sm" className="mt-2" onClick={calcularDistanciaUc}><MapPin className="h-4 w-4 mr-1" />Calcular distância da UC</Button>
               </div>

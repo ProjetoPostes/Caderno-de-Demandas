@@ -106,8 +106,11 @@ export function converterCoordenadas(f: CamposCoordenadas): Partial<CamposCoorde
   return null;
 }
 
-/** Distância (m) entre a UC (sempre UTM: latitude_uc = X/Leste, longitude_uc = Y/Norte; corrige se invertidos) e a OS em UTM. */
-export function distanciaUcUtm(ucA: number, ucB: number, osX: number, osY: number): number {
+const UTM_22S = "+proj=utm +zone=22 +south +datum=WGS84 +units=m +no_defs";
+
+/** Distância (m) entre a UC (sempre UTM 22S: latitude_uc = X/Leste, longitude_uc = Y/Norte; corrige se invertidos) e a OS em graus decimais. */
+export function distanciaUcUtm(ucA: number, ucB: number, osLat: number, osLon: number): number {
   const [x, y] = ucA > 1_000_000 && ucB < 1_000_000 ? [ucB, ucA] : [ucA, ucB];
-  return Math.hypot(osX - x, osY - y);
+  const [lon, lat] = proj4(UTM_22S, "EPSG:4326", [x, y]);
+  return distanciaMetros(lat, lon, osLat, osLon);
 }
