@@ -107,7 +107,11 @@ All colors MUST be HSL.
   color-scheme: dark;
 
   /* Identidade principal */
-  --background: 235.71 25.93% 10.59%;       /* #141522 */
+  --background: linear-gradient(
+  135deg,
+  #064B3B 0%,
+  #087653 100%
+);       /* #141522 */
   --foreground: 250 30% 96%;
 
   /* Cards */
@@ -246,69 +250,71 @@ All colors MUST be HSL.
    Forest Green + Lime + Ivory
    ========================================================= */
 
+
 .botanico {
   color-scheme: light;
 
-  /* Superfícies principais */
-  --background: 52.94 100% 96.67%;       /* #FFFDEE */
-  --foreground: 168.89 45.76% 11.57%;    /* #102B26 */
+  /* Identidade principal */
+  --background: 80 33.33% 95.88%;             /* #F7F8F1 */
+  --foreground: 156 35% 15.29%;               /* #19352C */
 
-  --card: 0 0% 100%;                     /* #FFFFFF */
-  --card-foreground: 168.89 45.76% 11.57%;
+  /* Cards */
+  --card: 0 0% 100%;
+  --card-foreground: 156 35% 15.29%;
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 168.89 45.76% 11.57%;
+  /* Menus e popovers */
+  --popover: 80 33.33% 98%;
+  --popover-foreground: 156 35% 15.29%;
 
-  /* Identidade principal — verde esmeralda */
-  --primary: 163.18 100% 20.98%;         /* #006B4D */
+  /* Verde principal */
+  --primary: 158.57 86.15% 25.49%;             /* #087653 */
   --primary-foreground: 0 0% 100%;
 
-  /* Destaque — verde-lima */
-  --secondary: 67.53 100% 50%;           /* #DFFF00 */
-  --secondary-foreground: 168.89 45.76% 11.57%;
+  /* Verde secundário */
+  --secondary: 135 25% 90%;                    /* #DCEBE1 */
+  --secondary-foreground: 158.57 60% 20%;
 
-  /* Superfícies secundárias */
-  --muted: 84.26 70.15% 86.86%;           /* #E2F5C6 */
-  --muted-foreground: 167.14 92.11% 14.90%;
+  /* Superfícies discretas */
+  --muted: 100 20% 92%;
+  --muted-foreground: 155 12% 39%;
 
   /* Verde-sálvia */
-  --accent: 77.24 58.39% 70.78%;          /* #C7E089 */
-  --accent-foreground: 168.89 45.76% 11.57%;
+  --accent: 101 22% 75%;                       /* #B8CDAF */
+  --accent-foreground: 156 35% 15%;
 
   /* Estados */
-  --destructive: 0 72% 50%;
+  --destructive: 0 65% 48%;
   --destructive-foreground: 0 0% 100%;
 
-  --success: 163.18 100% 20.98%;
+  --success: 151 45% 35%;
   --success-foreground: 0 0% 100%;
 
   /* Bordas e campos */
-  --border: 67.5 25.81% 87.84%;           /* #E6E8D8 */
-  --input: 67.5 25.81% 87.84%;
-  --ring: 163.18 100% 20.98%;
+  --border: 120 15% 90%;                       /* #E1E8DF */
+  --input: 120 15% 87%;
+  --ring: 158.57 86.15% 25.49%;
 
-  /* Sidebar — verde-floresta */
-  --surface-sidebar-base: 167.14 92.11% 14.90%;
+  /* Sidebar */
+  --surface-sidebar-base: 160 85% 16.7%;       /* #064B3B */
+  --sidebar: 160 85% 16.7%;
+  --sidebar-background: 160 85% 16.7%;
+  --sidebar-foreground: 0 0% 96%;
 
-  --sidebar: 167.14 92.11% 14.90%;
-  --sidebar-background: 167.14 92.11% 14.90%;
-  --sidebar-foreground: 0 0% 100%;
+  --sidebar-primary: 145 35% 75%;
+  --sidebar-primary-foreground: 160 85% 13%;
 
-  --sidebar-primary: 67.53 100% 50%;
-  --sidebar-primary-foreground: 168.89 45.76% 11.57%;
-
-  --sidebar-accent: 163.18 100% 20.98%;
+  --sidebar-accent: 160 65% 23%;
   --sidebar-accent-foreground: 0 0% 100%;
 
-  --sidebar-border: 163.18 50% 28%;
-  --sidebar-ring: 67.53 100% 50%;
+  --sidebar-border: 160 45% 25%;
+  --sidebar-ring: 145 35% 75%;
 
   /* Gráficos */
-  --chart-1: 163.18 100% 20.98%;          /* Esmeralda */
-  --chart-2: 67.53 100% 50%;              /* Lima */
-  --chart-3: 77.24 58.39% 70.78%;         /* Sálvia */
-  --chart-4: 198 85% 55%;                 /* Azul */
-  --chart-5: 168.89 45.76% 11.57%;        /* Verde profundo */
+  --chart-1: 158.57 86.15% 25.49%;             /* Esmeralda */
+  --chart-2: 101 22% 60%;                      /* Sálvia */
+  --chart-3: 183 35% 42%;                      /* Verde-azulado */
+  --chart-4: 35 55% 62%;                       /* Dourado suave */
+  --chart-5: 156 25% 35%;                      /* Verde profundo */
 
   /* Cabeçalhos */
   --theme-header: var(--card);
@@ -319,34 +325,43 @@ All colors MUST be HSL.
   --theme-topbar-foreground: var(--foreground);
 
   /* Tabelas */
-  --table-head-foreground: 167.14 92.11% 14.90%;
+  --table-head-foreground: 156 35% 20%;
   --label-foreground: var(--foreground);
 
-  --theme-table-header: 84.26 70.15% 86.86%;
-  --theme-table-header-foreground: 168.89 45.76% 11.57%;
+  --theme-table-header: 135 25% 93%;
+  --theme-table-header-foreground: 156 35% 15%;
 
-  --theme-row-hover: 84.26 70.15% 92%;
+  --theme-row-hover: 135 25% 96%;
 
   /* Complementos e destaques */
-  --theme-complement: 163.18 100% 20.98%;
+  --theme-complement: 158.57 60% 35%;
   --theme-complement-foreground: 0 0% 100%;
 
-  --theme-highlight: 67.53 100% 50%;
-  --theme-highlight-foreground: 168.89 45.76% 11.57%;
+  --theme-highlight: 145 35% 75%;
+  --theme-highlight-foreground: 160 85% 13%;
 
   /* Sombras suaves com tonalidade verde */
-  --shadow-2xs: 0 1px 3px 0px hsl(167 50% 15% / 0.04);
-  --shadow-xs: 0 1px 3px 0px hsl(167 50% 15% / 0.05);
-  --shadow-sm: 0 1px 3px 0px hsl(167 50% 15% / 0.07),
-               0 1px 2px -1px hsl(167 50% 15% / 0.06);
-  --shadow: 0 2px 5px 0px hsl(167 50% 15% / 0.07);
-  --shadow-md: 0 4px 8px -1px hsl(167 50% 15% / 0.09),
-               0 2px 4px -1px hsl(167 50% 15% / 0.05);
-  --shadow-lg: 0 10px 15px -3px hsl(167 50% 15% / 0.10),
-               0 4px 6px -2px hsl(167 50% 15% / 0.05);
-  --shadow-xl: 0 20px 25px -5px hsl(167 50% 15% / 0.12),
-               0 10px 10px -5px hsl(167 50% 15% / 0.04);
-  --shadow-2xl: 0 25px 50px -12px hsl(167 50% 15% / 0.18);
+  --shadow-2xs: 0 1px 3px 0px hsl(160 30% 10% / 0.03);
+  --shadow-xs: 0 1px 3px 0px hsl(160 30% 10% / 0.04);
+
+  --shadow-sm:
+    0 2px 5px 0px hsl(160 30% 10% / 0.05),
+    0 1px 2px -1px hsl(160 30% 10% / 0.04);
+
+  --shadow:
+    0 3px 8px 0px hsl(160 30% 10% / 0.06);
+
+  --shadow-md:
+    0 4px 10px 0px hsl(160 30% 10% / 0.07);
+
+  --shadow-lg:
+    0 10px 20px -5px hsl(160 30% 10% / 0.09);
+
+  --shadow-xl:
+    0 20px 30px -8px hsl(160 30% 10% / 0.11);
+
+  --shadow-2xl:
+    0 25px 50px -12px hsl(160 30% 10% / 0.14);
 }
 
   .artico {
