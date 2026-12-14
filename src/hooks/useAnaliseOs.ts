@@ -161,14 +161,25 @@ export function useSalvarAnalise() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ idOs, dados, criterios, concluir }: SalvarAnaliseArgs) => {
+      const { cpf_validado, validacao_nome, nome_validado, ...dadosAnalise } = dados;
       const { data, error } = await supabase.rpc("salvar_analise_os", {
         p_id_os: idOs,
-        p_dados: dados as Json,
+        p_dados: dadosAnalise as Json,
         p_criterios: criterios,
         p_concluir: concluir,
       });
       if (error) throw error;
-      return data as string;
+      const idAnalise = data as string;
+      const { error: erroValidacaoBeneficiario } = await supabase
+        .from("analise_os")
+        .update({
+          cpf_validado: typeof cpf_validado === "string" ? cpf_validado : null,
+          validacao_nome: typeof validacao_nome === "boolean" ? validacao_nome : null,
+          nome_validado: typeof nome_validado === "string" ? nome_validado : null,
+        })
+        .eq("id_analise", idAnalise);
+      if (erroValidacaoBeneficiario) throw erroValidacaoBeneficiario;
+      return idAnalise;
     },
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: ["analise-os", vars.idOs] });
