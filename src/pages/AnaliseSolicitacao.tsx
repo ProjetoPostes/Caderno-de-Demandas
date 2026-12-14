@@ -1,5 +1,6 @@
 import { erroResultadoEnbpar, RESULTADO_ENBPAR } from "@/lib/validacaoEnbparTxt";
 import { PresencaAvatares } from "@/components/PresencaAvatares";
+import { HistoricoOsButton } from "@/components/HistoricoOsButton";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Download, ExternalLink, Globe, Loader2, MapPin, Save, XCircle, MinusCircle } from "lucide-react";
@@ -63,6 +64,9 @@ interface FormState {
   validacao_municipio: TriState;
   observacao_municipio: string;
   validacao_cpf: TriState;
+  cpf_validado: string;
+  validacao_nome: boolean | null;
+  nome_validado: string;
   casa: string;
   configuracao_moradia: string;
   enquadramento_beneficiario: string;
@@ -108,6 +112,9 @@ const emptyForm = (): FormState => ({
   validacao_municipio: null,
   observacao_municipio: "",
   validacao_cpf: null,
+  cpf_validado: "",
+  validacao_nome: null,
+  nome_validado: "",
   casa: "",
   configuracao_moradia: "",
   enquadramento_beneficiario: "",
@@ -472,6 +479,9 @@ useEffect(() => {
       validacao_municipio: (a.validacao_municipio as TriState) ?? null,
       observacao_municipio: txt(a.observacao_municipio),
       validacao_cpf: (a.validacao_cpf as TriState) ?? null,
+      cpf_validado: txt(a.cpf_validado),
+      validacao_nome: a.validacao_nome,
+      nome_validado: txt(a.nome_validado),
       casa: simNao(txt(a.casa)),
       configuracao_moradia: simNao(txt(a.configuracao_moradia)),
       enquadramento_beneficiario: txt(a.enquadramento_beneficiario),
@@ -578,6 +588,9 @@ useEffect(() => {
     nome_municipio_validado: nullIfEmpty(form.nome_municipio_validado),
     observacao_municipio: nullIfEmpty(form.observacao_municipio),
     validacao_cpf: form.validacao_cpf,
+    cpf_validado: nullIfEmpty(form.cpf_validado),
+    validacao_nome: form.validacao_nome,
+    nome_validado: nullIfEmpty(form.nome_validado),
     casa: nullIfEmpty(form.casa),
     configuracao_moradia: nullIfEmpty(form.configuracao_moradia),
     enquadramento_beneficiario: nullIfEmpty(form.enquadramento_beneficiario),
@@ -745,6 +758,7 @@ useEffect(() => {
               {analise.data?.status_analise ?? "rascunho"}
             </Badge>
             {dirty && <Badge variant="outline">Alterações não salvas</Badge>}
+            <HistoricoOsButton numOs={dados.num_os} />
             <span className="mx-1 hidden h-6 w-px bg-border sm:block" />
             {renderBotoesAcao(true)}
           </div>
@@ -827,6 +841,9 @@ useEffect(() => {
               <div><Label>Nome</Label><CopyableInput value={dados.nome} /></div>
               <div><Label>CPF</Label><CopyableInput value={maskCpf(dados.cpf)} /></div>
               <div><Label>Data de nascimento</Label><CopyableInput value={dados.dt_nasc} /></div>
+            </div>
+            <Separator />
+            <div className="grid grid-cols-2 gap-3">
               <div id="campo-validacao_cpf">
                 <Label>Validação do CPF</Label>
                 <Select
@@ -840,6 +857,28 @@ useEffect(() => {
                     <SelectItem value="nao_conforme">Não conforme</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label htmlFor="cpf-validado">CPF validado</Label>
+                <Input id="cpf-validado" value={form.cpf_validado} onChange={(e) => set("cpf_validado", e.target.value)} />
+              </div>
+              <div>
+                <Label>Validação do nome</Label>
+                <Select
+                  value={form.validacao_nome === null ? NULO : String(form.validacao_nome)}
+                  onValueChange={(v) => set("validacao_nome", v === NULO ? null : v === "true")}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NULO}>Não informado</SelectItem>
+                    <SelectItem value="true">Sim</SelectItem>
+                    <SelectItem value="false">Não</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="nome-validado">Nome validado</Label>
+                <Input id="nome-validado" value={form.nome_validado} onChange={(e) => set("nome_validado", e.target.value)} />
               </div>
             </div>
             <Separator />

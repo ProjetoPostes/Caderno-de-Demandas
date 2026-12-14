@@ -50,6 +50,9 @@ export interface AnaliseOsRow {
   nome_municipio_validado: string | null;
   observacao_municipio: string | null;
   validacao_cpf: string | null;
+  cpf_validado: string | null;
+  validacao_nome: boolean | null;
+  nome_validado: string | null;
   casa: string | null;
   configuracao_moradia: string | null;
   enquadramento_beneficiario: string | null;
