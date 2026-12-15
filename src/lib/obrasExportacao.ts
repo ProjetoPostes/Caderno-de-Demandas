@@ -14,6 +14,7 @@ export interface ObraExportavel extends Obra {
   tipo_atendimento?: string | null;
   nome_lcd?: string | null;
   check_txt?: string | null;
+  regulada?: unknown;
   obs?: string | null;
   data_analise?: string | null;
   valor_orcado?: number | string | null;
@@ -42,6 +43,7 @@ export function obraParaPlanilha(obra: ObraExportavel): Record<string, unknown> 
     "Análise": valorPlanilha(o.analise_obra),
     "EnbPar": valorPlanilha(o.cadastro_enbpar),
     "Etapa": valorPlanilha(o.etapa),
+    "Regulada": valorPlanilha(o.regulada),
     "ODS": valorPlanilha(o.ods),
     "Status ODS": valorPlanilha(o.status_ods),
     "Responsável": valorPlanilha(o.responsavel),

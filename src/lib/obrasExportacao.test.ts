@@ -27,6 +27,7 @@ describe("exportação das obras", () => {
       analise_obra: "APROVADA",
       cadastro_enbpar: "SIM",
       etapa: "EXECUCAO",
+      regulada: "SIM",
       ods: "ODS 07",
       status_ods: "VINCULADA",
       responsavel: "Ana Souza",
@@ -49,6 +50,7 @@ describe("exportação das obras", () => {
       "Análise": "APROVADA",
       "EnbPar": "SIM",
       "Etapa": "EXECUCAO",
+      "Regulada": "SIM",
       "ODS": "ODS 07",
       "Status ODS": "VINCULADA",
       "Responsável": "Ana Souza",
@@ -68,5 +70,11 @@ describe("exportação das obras", () => {
     expect(linha["Tranche"]).toBe("");
     expect(linha["ODS"]).toBe("");
     expect(linha["Valor orçado (R$)"]).toBe("");
+  });
+
+  test("grava Sim/Não quando a coluna regulada é booleana", () => {
+    expect(obraParaPlanilha({ ...base, regulada: true })["Regulada"]).toBe("Sim");
+    expect(obraParaPlanilha({ ...base, regulada: false })["Regulada"]).toBe("Não");
+    expect(obraParaPlanilha({ ...base, regulada: null })["Regulada"]).toBe("");
   });
 });
