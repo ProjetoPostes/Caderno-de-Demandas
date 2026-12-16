@@ -28,6 +28,8 @@ import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserMenu } from "@/components/UserMenu";
 import { exportToExcel } from "@/lib/excelUtils";
+import { carregarAnalisesCaderno } from "@/hooks/cadernoExportacao";
+import { colunasAnaliseCaderno } from "@/lib/cadernoExportacao";
 import { toast } from "sonner";
 import { maskCpf } from "@/lib/cpfMask";
 import { CopyableInput } from "@/components/CopyableInput";
@@ -115,7 +117,14 @@ export default function CadernoConsulta() {
     setCurrentPage(1);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    let analises: Awaited<ReturnType<typeof carregarAnalisesCaderno>>;
+    try {
+      analises = await carregarAnalisesCaderno(filteredData.map((item) => item.id));
+    } catch (err) {
+      toast.error(`Erro ao exportar: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
     const exportData = filteredData.map((item) => ({
       NUMOS: item.numos,
       NUMOBRA: item.numobra,
@@ -129,6 +138,7 @@ export default function CadernoConsulta() {
       TRANCHE: item.tranche,
       PRIORIDADE: item.prioridade,
       TIPO_CARTA: item.tipo_carta_enviada,
+      ...colunasAnaliseCaderno(analises.get(item.id)),
     }));
     exportToExcel(exportData, "Caderno", `caderno_consulta_${new Date().toISOString().split("T")[0]}.xlsx`)
       .then(() => toast.success("Dados exportados com sucesso!"))
