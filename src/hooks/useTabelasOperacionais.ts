@@ -9,6 +9,7 @@ import { buscarTodos } from "@/lib/buscarTodos";
 import { listarObrasFiltradas } from "@/lib/obrasFiltradas";
 import type { FiltrosTabela } from "@/lib/filtrosMulti";
 import { aplicarFiltroColuna } from "@/lib/valoresColuna";
+import { ordenarPorNomeCliente } from "@/lib/ordenacaoOsObra";
 import { aplicarFiltrosPrioritarios, expressaoClientesDaObra, type ClienteDaObra } from "@/lib/filtrosPrioritarios";
 import type { Obra, Localidade, Prioritario, historico_os } from "@/types/database";
 import type {
@@ -366,7 +367,7 @@ export function useObraOsList(idObra: number | null) {
   return useQuery({
     queryKey: ["obra-os-list", idObra],
     enabled: idObra !== null,
-    queryFn: async () => comTxtGerado(await listarObraOs(idObra)),
+    queryFn: async () => ordenarPorNomeCliente(await comTxtGerado(await listarObraOs(idObra))),
   });
 }
 
