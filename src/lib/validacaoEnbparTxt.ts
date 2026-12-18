@@ -22,11 +22,16 @@ export function conferirTxtUcs(conteudo: string, cadastradas: (string | null)[])
     : `${ucs.length} de ${ucs.length} UCs conferidas com as OSs.` };
 }
 
+/** Nome do arquivo TXT: apenas o número da obra com um "0" no começo. */
+export function nomeArquivoTxtUcs(numeroObra: string): string {
+  return `0${numeroObra.trim().replace(/[^\w-]/g, "_")}.txt`;
+}
+
 export function baixarTxtUcs(conteudo: string, numeroObra: string) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `ucs_obra_${numeroObra.replace(/[^\w-]/g, "_")}.txt`;
+  link.download = nomeArquivoTxtUcs(numeroObra);
   document.body.appendChild(link);
   link.click();
   link.remove();

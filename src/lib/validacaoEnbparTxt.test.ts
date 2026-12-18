@@ -29,7 +29,12 @@ test("só as OSs com UC no TXT recebem TXT gerado", () => {
 });
 
 
-import { gerarConteudoTxt, conferirSelecaoTxt } from "./validacaoEnbparTxt";
+import { gerarConteudoTxt, conferirSelecaoTxt, nomeArquivoTxtUcs } from "./validacaoEnbparTxt";
+test("nome do TXT é o número da obra com um 0 no começo", () => {
+  expect(nomeArquivoTxtUcs("123")).toBe("0123.txt");
+  expect(nomeArquivoTxtUcs(" 123 ")).toBe("0123.txt");
+  expect(nomeArquivoTxtUcs("12/34")).toBe("012_34.txt");
+});
 test("gerar TXT inclui somente UCs escolhidas, uma por linha, sem duplicar e preservando zeros", () => {
   expect(gerarConteudoTxt(["00123", "456", " 00123 "])).toBe("00123\r\n456");
 });
