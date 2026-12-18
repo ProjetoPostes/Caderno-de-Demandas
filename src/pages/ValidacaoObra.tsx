@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,7 +24,7 @@ import { HistoricoObraButton } from "@/components/HistoricoObraButton";
 import { PresencaAvatares } from "@/components/PresencaAvatares";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
-  useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra, buscarAnalisesUcsDaObra, marcarTxtGeradoOs,
+  useGerarTxtObra, useAnalisesTxtObra, useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra, buscarAnalisesUcsDaObra, marcarTxtGeradoOs,
 } from "@/hooks/useValidacaoObra";
 import {
   FileText,
@@ -80,6 +82,7 @@ export default function ValidacaoObra() {
   const primeiraOs = osList?.[0];
 
   const [form, setForm] = useState({ tipo_atendimento: null as string | null, analise_obra: null as string | null, cadastro_enbpar: null as string | null, check_txt: null as string | null, txt_ucs: null as string | null, ods: "", status_ods: "", responsavel: null as string | null, obs: "" });
+  const preservarFormTxt = useRef(false);
   const [formInicial, setFormInicial] = useState<string>("");
   useEffect(() => {
     if (!obra) return;
@@ -95,9 +98,46 @@ export default function ValidacaoObra() {
       responsavel: obra.responsavel ?? null,
       obs: obra.obs ?? "",
     };
-    setForm(inicial);
+    if (preservarFormTxt.current) {
+      preservarFormTxt.current = false;
+      setForm(p => ({ ...p, txt_ucs: inicial.txt_ucs, check_txt: inicial.check_txt }));
+    } else setForm(inicial);
     setFormInicial(JSON.stringify(inicial));
   }, [obra]);
+
+  const [modalTxt, setModalTxt] = useState(false);
+  const [confirmarGeracao, setConfirmarGeracao] = useState(false);
+  const [selecionadasTxt, setSelecionadasTxt] = useState<number[]>([]);
+  const [erroGeracao, setErroGeracao] = useState<string | null>(null);
+  const { data: analisesTxt = [], isFetching: loadingTxt, isError: erroListaTxt, refetch: recarregarTxt } = useAnalisesTxtObra(idObra, modalTxt);
+  const gerarTxt = useGerarTxtObra(idObra ?? 0);
+  const elegiveisTxt = analisesTxt.filter(a => /^\d+$/.test(a.numero_uc?.trim() ?? ""));
+  const escolhidasTxt = elegiveisTxt.filter(a => selecionadasTxt.includes(a.id_analise));
+  const quantidadeUcsTxt = new Set(escolhidasTxt.map(a => a.numero_uc!.trim())).size;
+  const abrirGeradorTxt = () => {
+    setSelecionadasTxt([]);
+    setErroGeracao(null);
+    setConfirmarGeracao(false);
+    setModalTxt(true);
+  };
+  const confirmarEGerarTxt = async () => {
+    try {
+      setErroGeracao(null);
+      const salvo = await gerarTxt.mutateAsync(escolhidasTxt);
+      preservarFormTxt.current = true;
+      queryClient.setQueryData(["obra-detalhe", idObra], (atual: typeof obra) => atual ? { ...atual, txt_ucs: salvo, check_txt: "Sim" } : atual);
+      setForm(p => ({ ...p, txt_ucs: salvo, check_txt: "Sim" }));
+      setMensagemTxt(`${ucsDoTxt(salvo).length} UCs no TXT salvo.`);
+      setErroTxt(false);
+      setConfirmarGeracao(false);
+      setModalTxt(false);
+      baixarTxtUcs(salvo, obra?.num_obra ?? String(idObra));
+      toast.success("TXT salvo e baixado. Check TXT da obra e das OSs correspondentes marcados como Sim.");
+    } catch (e) {
+      setErroGeracao((e as { message?: string }).message ?? "Não foi possível gerar o TXT.");
+      setConfirmarGeracao(false);
+    }
+  };
 
   const arquivoTxt = useRef<HTMLInputElement>(null);
   const [conferindoTxt, setConferindoTxt] = useState(false);
@@ -357,7 +397,8 @@ export default function ValidacaoObra() {
               <p className="text-xs text-muted-foreground">Uma UC por linha. Todas devem constar nas OSs desta obra.</p>
               <input ref={arquivoTxt} type="file" accept=".txt,text/plain" aria-label="Arquivo TXT de UCs" className="hidden" onChange={e => void importarTxt(e.target.files?.[0])} />
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={conferindoTxt || salvarValidacao.isPending} onClick={() => arquivoTxt.current?.click()}>
+                <Button type="button" variant="outline" size="sm" disabled={conferindoTxt || salvarValidacao.isPending || gerarTxt.isPending} onClick={abrirGeradorTxt}><FileText className="mr-1 h-4 w-4" />Gerar TXT</Button>
+                <Button type="button" variant="outline" size="sm" disabled={conferindoTxt || salvarValidacao.isPending || gerarTxt.isPending} onClick={() => arquivoTxt.current?.click()}>
                   {conferindoTxt ? "Conferindo UCs..." : obra.txt_ucs || form.txt_ucs ? "Substituir TXT" : "Importar TXT de UCs"}
                 </Button>
                 {obra.txt_ucs && <Button type="button" variant="outline" size="sm" onClick={() => baixarTxtUcs(obra.txt_ucs!, obra.num_obra ?? String(idObra))}>Baixar TXT</Button>}
@@ -619,6 +660,58 @@ export default function ValidacaoObra() {
           </div>
         </section>
       </main>
+      <Dialog open={modalTxt} onOpenChange={aberto => { if (!gerarTxt.isPending) setModalTxt(aberto); }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Gerar TXT de UCs da obra</DialogTitle>
+            <DialogDescription>Selecione as UCs das OSs desta obra. O arquivo terá uma UC por linha, sem repetições.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button variant="outline" size="sm" disabled={loadingTxt || erroListaTxt || loadingOs || !elegiveisTxt.length || gerarTxt.isPending} onClick={() => setSelecionadasTxt(escolhidasTxt.length === elegiveisTxt.length ? [] : elegiveisTxt.map(a => a.id_analise))}>
+              {elegiveisTxt.length > 0 && escolhidasTxt.length === elegiveisTxt.length ? "Desmarcar todos" : "Marcar todos"}
+            </Button>
+            <span className="text-sm text-muted-foreground">{quantidadeUcsTxt} UC(s) selecionada(s)</span>
+          </div>
+          {loadingTxt || loadingOs ? <p role="status">Carregando OSs e UCs...</p> : erroListaTxt ? <div role="alert">Não foi possível carregar as UCs. <Button variant="link" onClick={() => void recarregarTxt()}>Tentar novamente</Button></div> : (
+            <div className="max-h-[50vh] overflow-auto rounded-md border">
+              <Table>
+                <TableHeader><TableRow><TableHead>Selecionar</TableHead><TableHead>UC</TableHead><TableHead>Nome</TableHead><TableHead>CPF</TableHead><TableHead>Status da validação</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {analisesTxt.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center">Nenhuma análise de OS encontrada nesta obra.</TableCell></TableRow> : analisesTxt.map(a => {
+                    const os = osList?.find(o => o.id_os === a.id_os);
+                    const valida = /^\d+$/.test(a.numero_uc?.trim() ?? "");
+                    return <TableRow key={a.id_analise}>
+                      <TableCell><Checkbox aria-label={`Selecionar UC ${a.numero_uc ?? "não informada"} da OS ${os?.num_os ?? a.id_os}`} disabled={!valida || gerarTxt.isPending} checked={selecionadasTxt.includes(a.id_analise)} onCheckedChange={marcado => setSelecionadasTxt(ids => marcado === true ? [...new Set([...ids, a.id_analise])] : ids.filter(id => id !== a.id_analise))} /></TableCell>
+                      <TableCell className="font-mono">{valida ? a.numero_uc : "UC não informada ou inválida"}</TableCell>
+                      <TableCell>{os?.cliente?.nome ?? "Não informado"}</TableCell>
+                      <TableCell>{os?.cliente?.cpf ?? "Não informado"}</TableCell>
+                      <TableCell><Badge className={a.resultado_analise === RESULTADO_ENBPAR ? "bg-emerald-700 text-white" : undefined} variant={varianteResultado(a.resultado_analise)}>{rotuloResultado(a.resultado_analise)}</Badge></TableCell>
+                    </TableRow>;
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">OSs sem UC válida não podem ser selecionadas. Outros campos da obra não serão salvos por este botão.</p>
+          {erroGeracao && <p role="alert" className="text-sm text-destructive">{erroGeracao}</p>}
+          <DialogFooter>
+            <Button variant="outline" disabled={gerarTxt.isPending} onClick={() => setModalTxt(false)}>Cancelar</Button>
+            <Button disabled={loadingTxt || loadingOs || erroListaTxt || !quantidadeUcsTxt || gerarTxt.isPending} onClick={() => setConfirmarGeracao(true)}>Gerar e salvar TXT</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={confirmarGeracao} onOpenChange={aberto => { if (!gerarTxt.isPending) setConfirmarGeracao(aberto); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar geração do TXT</AlertDialogTitle>
+            <AlertDialogDescription>O TXT com {quantidadeUcsTxt} UC(s) será salvo na obra{obra?.txt_ucs ? ", substituindo o TXT atual" : ""}. O Check TXT da obra e o TXT gerado das OSs correspondentes serão marcados como Sim. O arquivo será baixado após a gravação.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={gerarTxt.isPending}>Voltar</AlertDialogCancel>
+            <AlertDialogAction disabled={gerarTxt.isPending} onClick={e => { e.preventDefault(); void confirmarEGerarTxt(); }}>{gerarTxt.isPending ? "Salvando TXT..." : "Confirmar e baixar"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { analisesComUcNoTxt, conferirSelecaoTxt } from "@/lib/validacaoEnbparTxt";
 import { buscarTodos } from "@/lib/buscarTodos";
 
 export interface ObraValidacao {
@@ -136,13 +137,55 @@ export async function buscarUcsDaObra(idObra: number): Promise<(string | null)[]
   return (await buscarAnalisesUcsDaObra(idObra)).map(a => a.numero_uc);
 }
 
-export async function buscarAnalisesUcsDaObra(idObra: number): Promise<{ id_analise: number; numero_uc: string | null }[]> {
+export interface AnaliseUcObra {
+  id_analise: number;
+  id_os: string;
+  numero_uc: string | null;
+  resultado_analise: string | null;
+}
+
+export function useAnalisesTxtObra(idObra: number | null, aberto: boolean) {
+  return useQuery({
+    queryKey: ["obra-analises-txt", idObra],
+    enabled: idObra !== null && aberto,
+    staleTime: 0,
+    queryFn: () => buscarAnalisesUcsDaObra(idObra!),
+  });
+}
+
+export function useGerarTxtObra(idObra: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (selecionadas: AnaliseUcObra[]) => {
+      const atuais = await buscarAnalisesUcsDaObra(idObra);
+      const conteudo = conferirSelecaoTxt(selecionadas, atuais);
+      const { data, error } = await supabase.from("obra")
+        .update({ txt_ucs: conteudo, check_txt: "Sim" } as never).eq("id_obra", idObra)
+        .select("txt_ucs").single();
+      if (error) throw error;
+      const salvo = (data as unknown as { txt_ucs: string }).txt_ucs;
+      if (salvo !== conteudo) throw new Error("Não foi possível confirmar o conteúdo do TXT salvo.");
+      try {
+        await marcarTxtGeradoOs(analisesComUcNoTxt(salvo, atuais));
+      } catch {
+        throw new Error("O TXT foi salvo na obra, mas não foi possível marcar as OSs. Confirme novamente para concluir.");
+      }
+      return salvo;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["obra-os-list", idObra] });
+      qc.invalidateQueries({ queryKey: ["obras"] });
+    },
+  });
+}
+
+export async function buscarAnalisesUcsDaObra(idObra: number): Promise<AnaliseUcObra[]> {
   const oss = await buscarTodos<{ id_os: string }>((head) => supabase.from("caderno")
     .select("id_os", { count: "exact", head }).eq("id_obra", idObra).is("deleted_at", null).order("id_os"));
-  const ucs: { id_analise: number; numero_uc: string | null }[] = [];
+  const ucs: AnaliseUcObra[] = [];
   for (let i = 0; i < oss.length; i += 100) {
-    const analises = await buscarTodos<{ id_analise: number; numero_uc: string | null }>((head) => supabase.from("analise_os")
-      .select("id_analise,numero_uc", { count: "exact", head }).in("id_os", oss.slice(i, i + 100).map(os => os.id_os))
+    const analises = await buscarTodos<AnaliseUcObra>((head) => supabase.from("analise_os")
+      .select("id_analise,id_os,numero_uc,resultado_analise", { count: "exact", head }).in("id_os", oss.slice(i, i + 100).map(os => os.id_os))
       .eq("analise_atual", true).is("deleted_at", null).order("id_analise"));
     ucs.push(...analises);
   }
@@ -152,7 +195,10 @@ export async function buscarAnalisesUcsDaObra(idObra: number): Promise<{ id_anal
 /** Marca TXT gerado = "Sim" nas análises atuais cujas UCs estão no TXT da obra. */
 export async function marcarTxtGeradoOs(idsAnalise: (number | string)[]) {
   for (let i = 0; i < idsAnalise.length; i += 100) {
-    const { error } = await supabase.from("analise_os").update({ txt_gerado: "Sim" } as never).in("id_analise", idsAnalise.slice(i, i + 100) as never);
+    const lote = idsAnalise.slice(i, i + 100);
+    const { data, error } = await supabase.from("analise_os").update({ txt_gerado: "Sim" } as never)
+      .in("id_analise", lote as never).eq("analise_atual", true).is("deleted_at", null).select("id_analise");
     if (error) throw error;
+    if (data?.length !== lote.length) throw new Error("Não foi possível confirmar a marcação de todas as OSs do TXT.");
   }
 }

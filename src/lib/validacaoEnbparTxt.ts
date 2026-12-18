@@ -38,3 +38,23 @@ export function analisesComUcNoTxt(conteudo: string, analises: { id_analise: num
   const ucs = new Set(ucsDoTxt(conteudo));
   return analises.filter(a => a.numero_uc && ucs.has(a.numero_uc.trim())).map(a => a.id_analise);
 }
+
+
+export function gerarConteudoTxt(ucs: (string | null | undefined)[]): string {
+  const selecionadas = [...new Set(ucs.map(uc => uc?.trim() ?? ""))];
+  if (!selecionadas.length || selecionadas.some(uc => !/^\d+$/.test(uc))) {
+    throw new Error("Selecione ao menos uma UC válida, contendo apenas números.");
+  }
+  return selecionadas.join("\r\n");
+}
+
+export function conferirSelecaoTxt(
+  selecionadas: { id_analise: number; numero_uc: string | null }[],
+  atuais: { id_analise: number; numero_uc: string | null }[],
+): string {
+  const mapa = new Map(atuais.map(a => [a.id_analise, a.numero_uc?.trim()]));
+  if (selecionadas.some(a => !mapa.has(a.id_analise) || mapa.get(a.id_analise) !== a.numero_uc?.trim())) {
+    throw new Error("As UCs ou OSs selecionadas foram alteradas. Feche e abra a seleção novamente.");
+  }
+  return gerarConteudoTxt(selecionadas.map(a => a.numero_uc));
+}

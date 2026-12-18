@@ -27,3 +27,20 @@ test("só as OSs com UC no TXT recebem TXT gerado", () => {
     { id_analise: 1, numero_uc: "111" }, { id_analise: 2, numero_uc: "333" }, { id_analise: 3, numero_uc: " 222 " }, { id_analise: 4, numero_uc: null },
   ])).toEqual([1, 3]);
 });
+
+
+import { gerarConteudoTxt, conferirSelecaoTxt } from "./validacaoEnbparTxt";
+test("gerar TXT inclui somente UCs escolhidas, uma por linha, sem duplicar e preservando zeros", () => {
+  expect(gerarConteudoTxt(["00123", "456", " 00123 "])).toBe("00123\r\n456");
+});
+test("gerar TXT exige seleção e não aceita UC vazia ou inválida", () => {
+  for (const ucs of [[], [null], [""], ["abc"], ["123", "456;789"]]) {
+    expect(() => gerarConteudoTxt(ucs)).toThrow();
+  }
+});
+test("confirmação impede gerar se análise saiu da obra ou UC mudou", () => {
+  const selecionadas = [{ id_analise: 1, numero_uc: "00123" }];
+  expect(() => conferirSelecaoTxt(selecionadas, [])).toThrow();
+  expect(() => conferirSelecaoTxt(selecionadas, [{ id_analise: 1, numero_uc: "999" }])).toThrow();
+  expect(conferirSelecaoTxt(selecionadas, [...selecionadas, { id_analise: 2, numero_uc: "456" }])).toBe("00123");
+});

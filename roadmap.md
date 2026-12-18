@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Gerar TXT na obra com seleção de UCs, confirmação, gravação e download; 263 testes e compilação OK, seleção e download exercitados no navegador com dados simulados. Gravação real autenticada não exercitada.
+
 - [x] Incluir os quatro campos da análise da OS nos XLSX do Caderno; testes do mapeamento e lotes passaram, compilação OK. Download autenticado não exercitado.
 
 - [x] Resultado Cadastrar EnbPar com bloqueio de gravação sem tranche e identificação verde.
