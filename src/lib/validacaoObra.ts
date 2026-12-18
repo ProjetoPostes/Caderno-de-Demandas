@@ -1,3 +1,9 @@
+/** Quantidades da obra são independentes das quantidades informadas nas OSs. */
+export function quantidadeValidaObra(tipoId: string, quantidade: string): number | null {
+  const valor = Number(quantidade.replace(",", "."));
+  return tipoId && quantidade.trim() && Number.isFinite(valor) && valor > 0 ? valor : null;
+}
+
 export interface CamposValidacaoObra {
   tipo_atendimento: string | null;
   analise_obra: string | null;

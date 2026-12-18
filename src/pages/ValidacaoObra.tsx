@@ -14,7 +14,7 @@ import { useAnalistas } from "@/hooks/useAnaliseOs";
 import { useObraOsList } from "@/hooks/useTabelasOperacionais";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { analisesComUcNoTxt, baixarTxtUcs, conferirTxtUcs, RESULTADO_ENBPAR, ucsDoTxt } from "@/lib/validacaoEnbparTxt";
-import { dadosValidacaoObra } from "@/lib/validacaoObra";
+import { dadosValidacaoObra, quantidadeValidaObra } from "@/lib/validacaoObra";
 import { decidirVinculoOds, type RegistroOds } from "@/lib/vinculoOds";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -253,19 +253,8 @@ export default function ValidacaoObra() {
 
   const limparItem = () => { setCategoria(""); setTipoId(""); setQuantidade(""); setEditandoId(null); };
   const handleSalvarItem = async () => {
-    const q = Number(quantidade.replace(",", "."));
-    const itemSelecionado = tipos.find((t) => t.id === tipoId);
-    const nomeItem = itemSelecionado?.nome?.toLowerCase() ?? "";
-    if (!tipoId || !quantidade || Number.isNaN(q) || q <= 0) { toast.error("Selecione o item e informe uma quantidade válida"); return; }
-    if (nomeItem.includes("padrão") || nomeItem.includes("padrao")) {
-      if (q !== totaisOs.padrao) {
-        // Alerta informativo ou bloqueio conforme sua preferência
-        toast.error(`Atenção: A quantidade informada (${q}) difere do total de padrões das OSs (${totaisOs.padrao}).`); return; }
-    }
-    if (nomeItem.includes("kit")) {
-      if (q !== totaisOs.kit) {
-        toast.error(`Atenção: A quantidade informada (${q}) difere do total de kits das OSs (${totaisOs.kit}).`); return; } 
-    }
+    const q = quantidadeValidaObra(tipoId, quantidade);
+    if (q === null) { toast.error("Selecione o item e informe uma quantidade válida"); return; }
     try {
       await salvarItem.mutateAsync({ id: editandoId ?? undefined, tipo_quantitativo_id: tipoId, quantidade: q });
       toast.success(editandoId ? "Item alterado" : "Item adicionado");
@@ -419,25 +408,17 @@ export default function ValidacaoObra() {
         </section>
 
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className={`p-3 rounded-md border ${
-            totaisQuantitativosObra.padrao === totaisOs.padrao 
-              ? "bg-emerald-500/10 border-emerald-500/30" 
-              : "bg-amber-500/10 border-amber-500/30"
-          }`}>
+          <div className="p-3 rounded-md border bg-card">
             <p className="text-xs font-medium text-label-foreground">Padrões</p>
             <p className="text-sm font-semibold">
-              OSs: <span className="font-mono">{totaisOs.padrao}</span> | Na Obra: <span className="font-mono">{totaisQuantitativosObra.padrao}</span>
+              Na Obra: <span className="font-mono">{totaisQuantitativosObra.padrao}</span>
             </p>
           </div>
         
-          <div className={`p-3 rounded-md border ${
-            totaisQuantitativosObra.kit === totaisOs.kit 
-              ? "bg-emerald-500/10 border-emerald-500/30" 
-              : "bg-amber-500/10 border-amber-500/30"
-          }`}>
+          <div className="p-3 rounded-md border bg-card">
             <p className="text-xs font-medium text-label-foreground">Kits</p>
             <p className="text-sm font-semibold">
-              OSs: <span className="font-mono">{totaisOs.kit}</span> | Na Obra: <span className="font-mono">{totaisQuantitativosObra.kit}</span>
+              Na Obra: <span className="font-mono">{totaisQuantitativosObra.kit}</span>
             </p>
           </div>
         </div>

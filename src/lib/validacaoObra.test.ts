@@ -1,5 +1,21 @@
 import { expect, test } from "bun:test";
-import { dadosValidacaoObra } from "./validacaoObra";
+import { dadosValidacaoObra, quantidadeValidaObra } from "./validacaoObra";
+
+test("KIT pode ser salvo na obra sem quantidade informada na OS", () => {
+  expect(quantidadeValidaObra("kit", "8")).toBe(8);
+});
+
+test("Padrão pode ser salvo na obra independentemente do total das OSs", () => {
+  expect(quantidadeValidaObra("padrao", "12")).toBe(12);
+});
+
+test("quantitativos mantêm a exigência de item e quantidade positiva válida", () => {
+  expect(quantidadeValidaObra("outro", "1,5")).toBe(1.5);
+  for (const valor of ["", " ", "0", "-1", "abc", "Infinity"]) {
+    expect(quantidadeValidaObra("kit", valor)).toBeNull();
+  }
+  expect(quantidadeValidaObra("", "8")).toBeNull();
+});
 
 test("Edição de ODS e Status ODS apenas na interface não altera a validação enviada", () => {
   const dados = dadosValidacaoObra({
