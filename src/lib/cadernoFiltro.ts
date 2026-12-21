@@ -7,6 +7,7 @@ export interface FiltrosCaderno {
   numObra: string;
   status: string[];
   regional: string[];
+  localidade: string[];
   tranche: string[];
   tipoCarta: string[];
   pendencias: string[];
@@ -15,6 +16,7 @@ export interface FiltrosCaderno {
 export interface OpcoesCaderno {
   status: string[];
   regional: string[];
+  localidade: string[];
   tranche: string[];
   tipo_carta: string[];
   responsavel: string[];
@@ -40,6 +42,7 @@ export function parametrosCaderno(f: FiltrosCaderno, page: number, pageSize: num
     p_num_obra: f.numObra.trim() || null,
     p_status: lista(f.status),
     p_regional: lista(f.regional),
+    p_localidade: lista(f.localidade),
     p_tranche: lista(f.tranche),
     p_tipo_carta: lista(f.tipoCarta),
     p_pendencias: lista(f.pendencias),
@@ -79,6 +82,7 @@ export function filtrarCadernoLocal(rows: Caderno[], analises: Map<string, Anali
     (!obra || normalizarNumeroObra(String(item.numobra ?? "")).toLowerCase().includes(obra)) &&
     (!f.status.length || f.status.includes(String(item.status ?? ""))) &&
     (!f.regional.length || f.regional.includes(String(item.regional ?? ""))) &&
+    (!f.localidade.length || f.localidade.includes(String(item.nomelcd ?? ""))) &&
     (!f.tranche.length || f.tranche.includes(String(item.tranche ?? ""))) &&
     (!f.tipoCarta.length || f.tipoCarta.includes(String(item.tipo_carta_enviada ?? ""))) &&
     (!f.pendencias.length || temPendencia(analises.get(item.id), f.pendencias)),
@@ -92,6 +96,7 @@ export function opcoesCadernoLocal(rows: Caderno[]): OpcoesCaderno {
   return {
     status: distintos(rows, "status"),
     regional: distintos(rows, "regional"),
+    localidade: distintos(rows, "nomelcd").sort((a, b) => a.localeCompare(b, "pt-BR")),
     tranche: distintos(rows, "tranche"),
     tipo_carta: distintos(rows, "tipo_carta_enviada"),
     responsavel: distintos(rows, "responsavel"),

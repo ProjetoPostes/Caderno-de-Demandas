@@ -7,7 +7,7 @@ import {
   type AnalisePendencia, type FiltrosCaderno, type OpcoesCaderno,
 } from "@/lib/cadernoFiltro";
 
-export interface PaginaCaderno { rows: Caderno[]; total: number; opcoes: OpcoesCaderno }
+export interface PaginaCaderno { rows: Caderno[]; total: number; opcoes: OpcoesCaderno; localidadeDisponivel?: boolean }
 
 const funcaoAusente = (e: { code?: string; message?: string }) =>
   e.code === "PGRST202" || e.code === "42883" || /get_caderno_filtrado/.test(e.message ?? "");
@@ -42,13 +42,22 @@ async function paginaLocal(qc: QueryClient, f: FiltrosCaderno, page: number, pag
 }
 
 export async function buscarPaginaCaderno(qc: QueryClient, f: FiltrosCaderno, page: number, pageSize: number): Promise<PaginaCaderno> {
-  const { data, error } = await supabase.rpc("get_caderno_filtrado" as never, parametrosCaderno(f, page, pageSize) as never);
+  let { data, error } = await supabase.rpc("get_caderno_filtrado_localidade" as never, parametrosCaderno(f, page, pageSize) as never);
+  let localidadeDisponivel = true;
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    if (f.localidade.length) throw new Error("O filtro de localidade precisa da atualização SQL get_caderno_filtrado_localidade. Os resultados não foram filtrados.");
+    localidadeDisponivel = false;
+    const { p_localidade, ...parametrosAntigos } = parametrosCaderno(f, page, pageSize);
+    const anterior = await supabase.rpc("get_caderno_filtrado" as never, parametrosAntigos as never);
+    data = anterior.data;
+    error = anterior.error;
+  }
   if (error) {
     if (funcaoAusente(error)) return paginaLocal(qc, f, page, pageSize);
     throw error;
   }
   const r = (data ?? {}) as Partial<PaginaCaderno>;
-  return { rows: r.rows ?? [], total: Number(r.total ?? 0), opcoes: { ...opcoesCadernoLocal([]), ...(r.opcoes ?? {}) } };
+  return { rows: r.rows ?? [], total: Number(r.total ?? 0), opcoes: { ...opcoesCadernoLocal([]), ...(r.opcoes ?? {}) }, localidadeDisponivel };
 }
 
 export function useCadernoFiltrado(qc: QueryClient, f: FiltrosCaderno, page: number, pageSize: number) {

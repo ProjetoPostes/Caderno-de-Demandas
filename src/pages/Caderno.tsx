@@ -123,6 +123,7 @@ export default function Caderno() {
   const [search, setSearch] = useState(() => sessionStorage.getItem("caderno:search") ?? "");
   const [filterStatus, setFilterStatus] = useState<string[]>(() => lerFiltroMulti("caderno:filterStatus"));
   const [filterRegional, setFilterRegional] = useState<string[]>(() => lerFiltroMulti("caderno:filterRegional"));
+  const [filterLocalidade, setFilterLocalidade] = useState<string[]>(() => lerFiltroMulti("caderno:filterLocalidade"));
   const [filterTranche, setFilterTranche] = useState<string[]>(() => lerFiltroMulti("caderno:filterTranche"));
   const [filterTipoCarta, setFilterTipoCarta] = useState<string[]>(() => lerFiltroMulti("caderno:filterTipoCarta"));
   const [filterObra, setFilterObra] = useState<string>(() => sessionStorage.getItem("caderno:filterObra") ?? "");
@@ -132,11 +133,12 @@ export default function Caderno() {
     sessionStorage.setItem("caderno:search", search);
     sessionStorage.setItem("caderno:filterStatus", JSON.stringify(filterStatus));
     sessionStorage.setItem("caderno:filterRegional", JSON.stringify(filterRegional));
+    sessionStorage.setItem("caderno:filterLocalidade", JSON.stringify(filterLocalidade));
     sessionStorage.setItem("caderno:filterTranche", JSON.stringify(filterTranche));
     sessionStorage.setItem("caderno:filterTipoCarta", JSON.stringify(filterTipoCarta));
     sessionStorage.setItem("caderno:filterPendencia", JSON.stringify(filterPendencia));
     sessionStorage.setItem("caderno:filterObra", filterObra);
-  }, [filterObra, search, filterStatus, filterRegional, filterTranche, filterTipoCarta, filterPendencia]);
+  }, [filterObra, search, filterStatus, filterRegional, filterLocalidade, filterTranche, filterTipoCarta, filterPendencia]);
   const [currentPage, setCurrentPage] = useState(1);
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<CadernoType | null>(null);
@@ -166,9 +168,9 @@ export default function Caderno() {
   });
 
   const filtros = useMemo<FiltrosCaderno>(() => ({
-    search, numObra: filterObra, status: filterStatus, regional: filterRegional,
+    search, numObra: filterObra, status: filterStatus, regional: filterRegional, localidade: filterLocalidade,
     tranche: filterTranche, tipoCarta: filterTipoCarta, pendencias: filterPendencia,
-  }), [search, filterObra, filterStatus, filterRegional, filterTranche, filterTipoCarta, filterPendencia]);
+  }), [search, filterObra, filterStatus, filterRegional, filterLocalidade, filterTranche, filterTipoCarta, filterPendencia]);
   const pagina = useCadernoFiltrado(queryClient, filtros, currentPage, ITEMS_PER_PAGE);
   const isLoading = pagina.isLoading;
   const paginatedData = pagina.data?.rows ?? [];
@@ -183,6 +185,7 @@ export default function Caderno() {
     setSearch("");
     setFilterStatus([]);
     setFilterRegional([]);
+    setFilterLocalidade([]);
     setFilterTranche([]);
     setFilterTipoCarta([]);
     setFilterPendencia([]);
@@ -305,6 +308,7 @@ export default function Caderno() {
 
   const statuses = opcoes?.status ?? [];
   const regionais = opcoes?.regional ?? [];
+  const localidades = opcoes?.localidade ?? [];
   const tranches = opcoes?.tranche ?? [];
   const tiposCartas = opcoes?.tipo_carta ?? [];
   const responsaveis = opcoes?.responsavel ?? [];
@@ -326,6 +330,8 @@ export default function Caderno() {
           <CardTitle className="text-base">Filtros</CardTitle>
         </CardHeader>
         <CardContent>
+            {pagina.data?.localidadeDisponivel === false && <p className="mb-3 text-sm text-muted-foreground">O filtro Localidade ficará disponível após executar a atualização SQL get_caderno_filtrado_localidade. Os demais filtros continuam disponíveis.</p>}
+            {pagina.isError && <p role="alert" className="mb-3 text-sm text-destructive">{pagina.error instanceof Error ? pagina.error.message : "Não foi possível consultar o Caderno."}</p>}
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -334,6 +340,7 @@ export default function Caderno() {
               <Input className="w-[150px]" aria-label="Nº Obra" placeholder="Nº Obra" value={filterObra} onChange={e => { setFilterObra(e.target.value); setCurrentPage(1); }} />
               <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Status" opcoes={statuses.map((v) => ({ value: String(v), label: String(v) }))} valor={filterStatus} onChange={(v) => { setFilterStatus(v); setCurrentPage(1); }} />
               <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Regional" opcoes={regionais.map((v) => ({ value: String(v), label: String(v) }))} valor={filterRegional} onChange={(v) => { setFilterRegional(v); setCurrentPage(1); }} />
+              <MultiSelectFilter className="h-10 w-[190px] text-sm" label="Localidade" opcoes={localidades.map((v) => ({ value: String(v), label: String(v) }))} valor={filterLocalidade} onChange={(v) => { setFilterLocalidade(v); setCurrentPage(1); }} />
               <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Tranche" opcoes={tranches.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTranche} onChange={(v) => { setFilterTranche(v); setCurrentPage(1); }} />
               <MultiSelectFilter className="h-10 w-[150px] text-sm" label="Tipo Carta" opcoes={tiposCartas.map((v) => ({ value: String(v), label: String(v) }))} valor={filterTipoCarta} onChange={(v) => { setFilterTipoCarta(v); setCurrentPage(1); }} />
               <MultiSelectFilter className="h-10 w-[190px] text-sm" label="Pendente de validação" opcoes={PENDENCIAS.map((p) => ({ value: p.value, label: `Pendente: ${p.label}` }))} valor={filterPendencia} onChange={(v) => { setFilterPendencia(v); setCurrentPage(1); }} />
