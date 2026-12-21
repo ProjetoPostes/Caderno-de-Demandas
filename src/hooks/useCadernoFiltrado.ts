@@ -7,7 +7,7 @@ import {
   type AnalisePendencia, type FiltrosCaderno, type OpcoesCaderno,
 } from "@/lib/cadernoFiltro";
 
-export interface PaginaCaderno { rows: Caderno[]; total: number; opcoes: OpcoesCaderno; localidadeDisponivel?: boolean }
+export interface PaginaCaderno { rows: Caderno[]; total: number; opcoes: OpcoesCaderno; localidadeDisponivel?: boolean; controleOsDisponivel?: boolean }
 
 const funcaoAusente = (e: { code?: string; message?: string }) =>
   e.code === "PGRST202" || e.code === "42883" || /get_caderno_filtrado/.test(e.message ?? "");
@@ -42,12 +42,21 @@ async function paginaLocal(qc: QueryClient, f: FiltrosCaderno, page: number, pag
 }
 
 export async function buscarPaginaCaderno(qc: QueryClient, f: FiltrosCaderno, page: number, pageSize: number): Promise<PaginaCaderno> {
-  let { data, error } = await supabase.rpc("get_caderno_filtrado_localidade" as never, parametrosCaderno(f, page, pageSize) as never);
+  let { data, error } = await supabase.rpc("get_caderno_filtrado_filtros" as never, parametrosCaderno(f, page, pageSize) as never);
+  let controleOsDisponivel = true;
+  const { p_controle_os, ...parametrosLocalidade } = parametrosCaderno(f, page, pageSize);
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    if (f.controleOs.length) throw new Error("O filtro Controle OS precisa da atualização SQL get_caderno_filtrado_filtros. Os resultados não foram filtrados.");
+    controleOsDisponivel = false;
+    const anterior = await supabase.rpc("get_caderno_filtrado_localidade" as never, parametrosLocalidade as never);
+    data = anterior.data;
+    error = anterior.error;
+  }
   let localidadeDisponivel = true;
   if (error && (error.code === "PGRST202" || error.code === "42883")) {
     if (f.localidade.length) throw new Error("O filtro de localidade precisa da atualização SQL get_caderno_filtrado_localidade. Os resultados não foram filtrados.");
     localidadeDisponivel = false;
-    const { p_localidade, ...parametrosAntigos } = parametrosCaderno(f, page, pageSize);
+    const { p_localidade, ...parametrosAntigos } = parametrosLocalidade;
     const anterior = await supabase.rpc("get_caderno_filtrado" as never, parametrosAntigos as never);
     data = anterior.data;
     error = anterior.error;
@@ -57,7 +66,7 @@ export async function buscarPaginaCaderno(qc: QueryClient, f: FiltrosCaderno, pa
     throw error;
   }
   const r = (data ?? {}) as Partial<PaginaCaderno>;
-  return { rows: r.rows ?? [], total: Number(r.total ?? 0), opcoes: { ...opcoesCadernoLocal([]), ...(r.opcoes ?? {}) }, localidadeDisponivel };
+  return { rows: r.rows ?? [], total: Number(r.total ?? 0), opcoes: { ...opcoesCadernoLocal([]), ...(r.opcoes ?? {}) }, localidadeDisponivel, controleOsDisponivel };
 }
 
 export function useCadernoFiltrado(qc: QueryClient, f: FiltrosCaderno, page: number, pageSize: number) {

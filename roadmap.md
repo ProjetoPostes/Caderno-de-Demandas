@@ -1,7 +1,9 @@
 # Roadmap
 
+- [x] Filtro Controle OS com múltiplas opções no Caderno e XLSX; 271 testes e compilação OK, seleção/limpeza/persistência/download conferidos com dados simulados.
+- [ ] Executar get_caderno_filtrado_filtros.sql no banco externo para ativar Controle OS e Localidade; depende do proprietário.
+
 - [x] Filtro multi-seleção de localidade no Caderno e exportação; 270 testes e compilação OK, seleção/persistência/XLSX conferidos no navegador com dados simulados.
-- [ ] Executar get_caderno_filtrado_localidade.sql no banco externo; depende do proprietário, sem sessão real disponível para validar a consulta.
 
 - [x] Gerar TXT na obra com seleção de UCs, confirmação, gravação e download; 263 testes e compilação OK, seleção e download exercitados no navegador com dados simulados. Gravação real autenticada não exercitada.
 

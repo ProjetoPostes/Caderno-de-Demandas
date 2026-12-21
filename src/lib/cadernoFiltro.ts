@@ -8,12 +8,14 @@ export interface FiltrosCaderno {
   status: string[];
   regional: string[];
   localidade: string[];
+  controleOs: string[];
   tranche: string[];
   tipoCarta: string[];
   pendencias: string[];
 }
 
 export interface OpcoesCaderno {
+  controle_os: string[];
   status: string[];
   regional: string[];
   localidade: string[];
@@ -43,6 +45,7 @@ export function parametrosCaderno(f: FiltrosCaderno, page: number, pageSize: num
     p_status: lista(f.status),
     p_regional: lista(f.regional),
     p_localidade: lista(f.localidade),
+    p_controle_os: lista(f.controleOs),
     p_tranche: lista(f.tranche),
     p_tipo_carta: lista(f.tipoCarta),
     p_pendencias: lista(f.pendencias),
@@ -83,6 +86,7 @@ export function filtrarCadernoLocal(rows: Caderno[], analises: Map<string, Anali
     (!f.status.length || f.status.includes(String(item.status ?? ""))) &&
     (!f.regional.length || f.regional.includes(String(item.regional ?? ""))) &&
     (!f.localidade.length || f.localidade.includes(String(item.nomelcd ?? ""))) &&
+    (!f.controleOs.length || f.controleOs.includes(String(item.controle_os ?? ""))) &&
     (!f.tranche.length || f.tranche.includes(String(item.tranche ?? ""))) &&
     (!f.tipoCarta.length || f.tipoCarta.includes(String(item.tipo_carta_enviada ?? ""))) &&
     (!f.pendencias.length || temPendencia(analises.get(item.id), f.pendencias)),
@@ -95,6 +99,7 @@ const distintos = (rows: Caderno[], campo: keyof Caderno) =>
 export function opcoesCadernoLocal(rows: Caderno[]): OpcoesCaderno {
   return {
     status: distintos(rows, "status"),
+    controle_os: distintos(rows, "controle_os").sort((a, b) => a.localeCompare(b, "pt-BR")),
     regional: distintos(rows, "regional"),
     localidade: distintos(rows, "nomelcd").sort((a, b) => a.localeCompare(b, "pt-BR")),
     tranche: distintos(rows, "tranche"),
