@@ -1,8 +1,7 @@
 import { normalizarNumeroObra } from "@/lib/normalizacaoBusca";
 import {
   CAMPO_TRANCHE,
-  combinacoesDeFiltros,
-  type CombinacaoFiltros,
+  valoresDoFiltro,
   type DirecaoOrdenacao,
   type FiltrosTabela,
 } from "@/lib/filtrosMulti";
@@ -12,26 +11,49 @@ export interface FiltrosResumoObras {
   filters?: FiltrosTabela;
 }
 
+/** Filtros digitados: o banco procura o trecho, então recebem sempre um único texto. */
+const CAMPOS_TEXTO = new Set(["num_obra", "ods"]);
+
+export const ERRO_BANCO_SEM_VARIAS_OPCOES =
+  "O banco ainda não aceita filtros com mais de uma opção nas obras. Execute o arquivo get_obras_filtradas.sql e tente de novo.";
+
+function opcoes(valor: FiltrosTabela[string]): string[] {
+  return valoresDoFiltro(valor).filter((v) => v.trim() !== "");
+}
+
+/** Algum filtro de seleção (ou a tranche) tem mais de uma opção marcada. */
+export function temVariasOpcoes(filters: FiltrosTabela = {}): boolean {
+  return Object.entries(filters).some(([campo, valor]) => !CAMPOS_TEXTO.has(campo) && opcoes(valor).length > 1);
+}
+
 /**
- * Parâmetros da RPC para uma combinação de filtros. A tranche vai no parâmetro
- * próprio, porque dentro de p_filters a RPC a ignora.
+ * Parâmetros de `get_obras_filtradas`/`get_resumo_obras`. Uma opção vai como texto
+ * (uma tranche, no parâmetro próprio); várias opções vão como lista em p_filters.
  */
-export function parametrosDaCombinacao(
-  { tranche, filtros }: CombinacaoFiltros,
-  search = "",
+export function parametrosObras(
+  { search = "", filters = {} }: FiltrosResumoObras,
   page = 1,
   pageSize = 20,
   sortField = "num_obra",
   sortDir: DirecaoOrdenacao = "asc",
 ) {
-  const numObra = (filtros as Record<string, unknown>)?.num_obra;
-  const filtrosNorm = typeof numObra === "string"
-    ? { ...filtros, num_obra: normalizarNumeroObra(numObra) }
-    : filtros;
+  const p_filters: Record<string, string | string[]> = {};
+  let p_tranche: string | null = null;
+  for (const [campo, valor] of Object.entries(filters)) {
+    const escolhidas = opcoes(valor);
+    if (escolhidas.length === 0) continue;
+    if (CAMPOS_TEXTO.has(campo)) {
+      p_filters[campo] = campo === "num_obra" ? normalizarNumeroObra(escolhidas[0]) : escolhidas[0];
+    } else if (campo === CAMPO_TRANCHE && escolhidas.length === 1) {
+      p_tranche = escolhidas[0].trim();
+    } else {
+      p_filters[campo] = escolhidas.length === 1 ? escolhidas[0] : escolhidas;
+    }
+  }
   return {
-    p_tranche: tranche?.trim() || null,
+    p_tranche,
     p_search: normalizarNumeroObra(search) || null,
-    p_filters: filtrosNorm,
+    p_filters,
     p_page: page,
     p_page_size: pageSize,
     p_sort_field: sortField,
@@ -40,29 +62,12 @@ export function parametrosDaCombinacao(
 }
 
 /**
- * Parâmetros para um filtro com no máximo uma opção por campo.
- * Seleções múltiplas exigem `combinacoesOuErro` + `parametrosDaCombinacao`.
+ * Com várias opções, só a versão nova das funções filtra certo; a antiga devolveria
+ * um resultado vazio ou ignoraria a tranche, então a resposta sem a marca é recusada.
  */
-export function parametrosObras(
-  { search = "", filters }: FiltrosResumoObras,
-  page = 1,
-  pageSize = 20,
-  sortField = "num_obra",
-  sortDir: DirecaoOrdenacao = "asc",
-) {
-  const combinacoes = combinacoesDeFiltros(filters ?? {}, CAMPO_TRANCHE);
-  if (!combinacoes) throw new Error("Selecione menos opções ao mesmo tempo para ver as obras.");
-  if (combinacoes.length > 1) {
-    throw new Error("Filtros com mais de uma opção exigem a consulta combinada das obras.");
-  }
-  return parametrosDaCombinacao(combinacoes[0], search, page, pageSize, sortField, sortDir);
-}
-
-export interface ObraResumoFonte {
-  id_obra: number;
-  valor_orcado?: number | string | null;
-  valor_realizado?: number | string | null;
-  qtd_os?: number | string | null;
+export function conferirVariasOpcoes(resposta: unknown, filters?: FiltrosTabela): void {
+  if (!temVariasOpcoes(filters)) return;
+  if ((resposta as { multi?: unknown } | null)?.multi !== true) throw new Error(ERRO_BANCO_SEM_VARIAS_OPCOES);
 }
 
 export interface ResumoObras {
@@ -72,33 +77,20 @@ export interface ResumoObras {
   valorRealizado: number;
 }
 
-/** Percorre o resultado completo da mesma RPC usada na tabela, não só a página visível. */
-export async function obrasFiltradasParaResumo(
-  consultar: (page: number, pageSize: number) => Promise<{ rows: ObraResumoFonte[]; total: number }>,
-): Promise<ObraResumoFonte[]> {
-  const pageSize = 500;
-  const primeira = await consultar(1, pageSize);
-  const obras = new Map(primeira.rows.map(row => [row.id_obra, row]));
-  for (let page = 2; obras.size < primeira.total; page++) {
-    const resultado = await consultar(page, pageSize);
-    const tamanhoAnterior = obras.size;
-    for (const row of resultado.rows) obras.set(row.id_obra, row);
-    if (obras.size === tamanhoAnterior) throw new Error("Não foi possível carregar todas as obras para os totais.");
-  }
-  return [...obras.values()];
-}
-
-export function somarResumoObras(obras: ObraResumoFonte[]): ResumoObras {
-  const numero = (valor: number | string | null | undefined) => {
+/** Lê os totais devolvidos por `get_resumo_obras`. */
+export function lerResumoObras(resposta: unknown): ResumoObras {
+  const r = (Array.isArray(resposta) ? resposta[0] : resposta) as Record<string, unknown> | null | undefined;
+  if (!r || typeof r !== "object") throw new Error("Não foi possível ler os totais das obras.");
+  const numero = (valor: unknown) => {
     if (valor == null || valor === "") return 0;
-    const resultado = Number(valor);
-    if (!Number.isFinite(resultado)) throw new Error("Uma obra possui valor financeiro inválido.");
-    return resultado;
+    const n = Number(valor);
+    if (!Number.isFinite(n)) throw new Error("Os totais das obras vieram com valor inválido.");
+    return n;
   };
   return {
-    numeroObras: obras.length,
-    totalOs: obras.reduce((total, obra) => total + numero(obra.qtd_os), 0),
-    valorOrcado: obras.reduce((total, obra) => total + numero(obra.valor_orcado), 0),
-    valorRealizado: obras.reduce((total, obra) => total + numero(obra.valor_realizado), 0),
+    numeroObras: numero(r.numero_obras),
+    totalOs: numero(r.total_os),
+    valorOrcado: numero(r.valor_orcado),
+    valorRealizado: numero(r.valor_realizado),
   };
 }

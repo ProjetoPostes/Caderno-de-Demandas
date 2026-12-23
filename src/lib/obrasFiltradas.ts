@@ -1,24 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
-import {
-  CAMPO_TRANCHE,
-  combinacoesDeFiltros,
-  mesclarPorChave,
-  paginarRegistrosMesclados,
-  type CombinacaoFiltros,
-  type DirecaoOrdenacao,
-  type FiltrosTabela,
-  type Pagina,
-} from "@/lib/filtrosMulti";
-import { parametrosDaCombinacao } from "@/lib/resumoObras";
+import type { DirecaoOrdenacao, FiltrosTabela, Pagina } from "@/lib/filtrosMulti";
+import { conferirVariasOpcoes, parametrosObras } from "@/lib/resumoObras";
 
 /**
- * Busca de obras com seleção múltipla nos filtros.
- *
- * A RPC externa aceita um valor por campo, então cada combinação de opções é
- * enviada separadamente e os resultados são unidos sem repetir obras.
+ * Obras filtradas pelo banco (`get_obras_filtradas`): busca, filtros com uma ou
+ * várias opções, ordenação e paginação acontecem em uma única consulta.
  */
 
-export const ERRO_EXCESSO_COMBINACOES = "Selecione menos opções ao mesmo tempo para ver as obras.";
 const BLOCO = 1000;
 
 export interface ParametrosObrasFiltradas {
@@ -32,69 +20,34 @@ interface LinhaObra {
   id_obra: number;
 }
 
-export function combinacoesOuErro(filters?: FiltrosTabela): CombinacaoFiltros[] {
-  const combinacoes = combinacoesDeFiltros(filters ?? {}, CAMPO_TRANCHE);
-  if (!combinacoes) throw new Error(ERRO_EXCESSO_COMBINACOES);
-  return combinacoes;
-}
-
-/** Percorre todas as páginas de uma combinação, respeitando o limite de linhas por resposta. */
-async function buscarCombinacao<T>(
-  combinacao: CombinacaoFiltros,
-  search: string,
-  sortField: string,
-  sortDir: DirecaoOrdenacao,
-): Promise<T[]> {
-  const todas: T[] = [];
-  for (let pagina = 1; ; pagina++) {
-    const { data, error } = await supabase.rpc(
-      "get_obras_filtradas",
-      parametrosDaCombinacao(combinacao, search, pagina, BLOCO, sortField, sortDir),
-    );
-    if (error) throw error;
-    const resultado = data as Pagina<T> | null;
-    const linhas = resultado?.rows ?? [];
-    todas.push(...linhas);
-    if (linhas.length === 0 || todas.length >= (resultado?.total ?? todas.length)) break;
-  }
-  return todas;
-}
-
-/** Uma página do resultado filtrado, com a união das combinações já ordenada. */
+/** Uma página do resultado filtrado. */
 export async function listarObrasFiltradas<T extends LinhaObra>(
   params: ParametrosObrasFiltradas,
   page = 1,
   pageSize = 20,
 ): Promise<Pagina<T>> {
   const { search = "", filters, sortField = "num_obra", sortDir = "asc" } = params;
-  const combinacoes = combinacoesOuErro(filters);
-
-  if (combinacoes.length === 1) {
-    const { data, error } = await supabase.rpc(
-      "get_obras_filtradas",
-      parametrosDaCombinacao(combinacoes[0], search, page, pageSize, sortField, sortDir),
-    );
-    if (error) throw error;
-    const resultado = data as Pagina<T> | null;
-    return { rows: resultado?.rows ?? [], total: resultado?.total ?? 0 };
-  }
-
-  const listas = await Promise.all(
-    combinacoes.map((combinacao) => buscarCombinacao<T>(combinacao, search, sortField, sortDir)),
+  const { data, error } = await supabase.rpc(
+    "get_obras_filtradas",
+    parametrosObras({ search, filters }, page, pageSize, sortField, sortDir),
   );
-  return paginarRegistrosMesclados(
-    listas, sortField, sortDir, page, pageSize, (obra) => obra.id_obra,
-  );
+  if (error) throw error;
+  conferirVariasOpcoes(data, filters);
+  const resultado = data as Pagina<T> | null;
+  return { rows: resultado?.rows ?? [], total: resultado?.total ?? 0 };
 }
 
-/** Todas as obras do filtro, para os totais — não só a página visível. */
+/** Todas as obras do filtro (exportação), não só a página visível. */
 export async function listarTodasObrasFiltradas<T extends LinhaObra>(
   params: ParametrosObrasFiltradas,
 ): Promise<T[]> {
-  const { search = "", filters, sortField = "id_obra", sortDir = "asc" } = params;
-  const combinacoes = combinacoesOuErro(filters);
-  const listas = await Promise.all(
-    combinacoes.map((combinacao) => buscarCombinacao<T>(combinacao, search, sortField, sortDir)),
-  );
-  return mesclarPorChave(listas, (obra) => obra.id_obra);
+  const obras = new Map<number, T>();
+  for (let pagina = 1; ; pagina++) {
+    const { rows, total } = await listarObrasFiltradas<T>(params, pagina, BLOCO);
+    const antes = obras.size;
+    for (const obra of rows) obras.set(obra.id_obra, obra);
+    if (obras.size >= total) break;
+    if (obras.size === antes) throw new Error("Não foi possível carregar todas as obras do filtro.");
+  }
+  return [...obras.values()];
 }

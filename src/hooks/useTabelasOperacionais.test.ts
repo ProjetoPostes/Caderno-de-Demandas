@@ -70,6 +70,21 @@ describe("useObras RPC contract", () => {
     await expect(queryOptions(useObras()).queryFn()).rejects.toThrow("RPC failed");
   });
 
+  test("sends every selected option in a single call, with several tranches as a list", async () => {
+    rpc.mockResolvedValue({ data: { rows: [], total: 0, multi: true }, error: null });
+    await queryOptions(useObras({ filters: { tranche: ["9ª Tranche", "10ª Tranche"], status: ["Ativa", "Parada"], ods: "45" } })).queryFn();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({
+      p_tranche: null,
+      p_filters: { tranche: ["9ª Tranche", "10ª Tranche"], status: ["Ativa", "Parada"], ods: "45" },
+    });
+  });
+
+  test("refuses a multi-option answer from a database function that ignores the lists", async () => {
+    await expect(queryOptions(useObras({ filters: { status: ["Ativa", "Parada"] } })).queryFn())
+      .rejects.toThrow("get_obras_filtradas.sql");
+  });
+
   test("keeps OS counts independent of the selected tranche and counts only active OSs", async () => {
     await queryOptions(useObras({ filters: { tranche: "Tranche 01" } })).queryFn();
     const result = await queryOptions(useObraOsCounts([42])).queryFn();

@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Obras: filtros com várias opções resolvidos no banco em uma consulta (lista, XLSX e cards); SQL testado em banco local e igual ao atual nos casos de uma opção.
+- [ ] Executar get_obras_filtradas.sql no banco externo; até lá, marcar mais de uma opção em Obras mostra aviso. Depende do proprietário.
+- [ ] Opções de filtro de Localidade e Histórico de OS pelo banco (item 3).
+- [ ] Dados da análise no XLSX do Caderno pelo banco (item 4).
+
 - [x] Vincular ODS, TXT de UCs e Concluir demanda gravados em uma única transação, com reserva em etapas; SQL testado em banco local com consultor e operador.
 - [x] salvar_analise_os acusa erro quando a alteração é bloqueada (consultor); testado em banco local.
 - [ ] Executar gravacoes_em_uma_etapa.sql e o novo salvar_analise_os.sql no banco externo; depende do proprietário.

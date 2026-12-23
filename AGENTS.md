@@ -11,9 +11,7 @@
 
 - Operational detail views must derive display-only aggregates from existing Supabase records and must not persist placeholders, because the external schema is authoritative.
 - OS analysis coordinate navigation and municipality lookup share a validated coordinate resolver using proj4 with WGS84 for UTM conversion; this prevents sending meter coordinates as latitude/longitude.
-- `useObras` must delegate filtering, sorting and pagination to the existing `get_obras_filtradas` RPC; OS counts remain independent so selecting a tranche does not reduce a work's active OS total.
-- Multi-value table filters expand into one scalar RPC call per value combination and merge the results, because `get_obras_filtradas` accepts a single value per field; keep the one-value path direct and cap the number of combinations.
-- Work summary cards share the list's RPC parameter builder and aggregate its complete filtered result, reading missing financial fields from existing work records; this keeps totals independent of the visible page without changing the external schema.
+- Works list, XLSX and summary cards send the whole selection (text for one option, list for several) to `get_obras_filtradas`; `get_resumo_obras` wraps it, so matching rules live only in `database/get_obras_filtradas.sql`. OS counts stay independent of the selected tranche.
 - Priority modal correction fields use transient React state only; coordinate editability is centralized in a tested helper to enforce editing only when validation is false.
 - Operational column selectors use shared read-only, deterministically paginated distinct-value queries independent of the current page; preserve raw values for filtering, while work listing and counts retain their existing RPC contracts.
 - Column filters explicitly marked as text must not participate in distinct-value queries; presence selectors use null/empty predicates instead of loading individual names to keep category queries small.
