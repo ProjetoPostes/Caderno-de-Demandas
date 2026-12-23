@@ -62,10 +62,12 @@ export interface ObraResumoFonte {
   id_obra: number;
   valor_orcado?: number | string | null;
   valor_realizado?: number | string | null;
+  qtd_os?: number | string | null;
 }
 
 export interface ResumoObras {
   numeroObras: number;
+  totalOs: number;
   valorOrcado: number;
   valorRealizado: number;
 }
@@ -95,6 +97,7 @@ export function somarResumoObras(obras: ObraResumoFonte[]): ResumoObras {
   };
   return {
     numeroObras: obras.length,
+    totalOs: obras.reduce((total, obra) => total + numero(obra.qtd_os), 0),
     valorOrcado: obras.reduce((total, obra) => total + numero(obra.valor_orcado), 0),
     valorRealizado: obras.reduce((total, obra) => total + numero(obra.valor_realizado), 0),
   };

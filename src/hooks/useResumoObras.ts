@@ -17,18 +17,19 @@ export function useResumoObras(params: FiltrosResumoObras) {
 
       if (combinacoes.length === 1) {
         // Caminho rápido: agregação direta no banco.
-        const { tranche, filtros } = combinacoes[0];
+        const { p_tranche, p_search, p_filters } = parametrosDaCombinacao(combinacoes[0], params.search ?? "");
         const rapido = await supabase.rpc("get_resumo_obras", {
-          p_tranche: tranche?.trim() || null,
-          p_search: params.search?.trim() || null,
-          p_filters: filtros,
+          p_tranche,
+          p_search,
+          p_filters,
         });
         if (!rapido.error && rapido.data) {
           const r = (Array.isArray(rapido.data) ? rapido.data[0] : rapido.data) as Record<string, unknown> | undefined;
-          if (r) {
+          if (r && (r.total_os !== undefined || r.qtd_os !== undefined || r.numero_os !== undefined)) {
             const n = (v: unknown) => Number(v) || 0;
             return {
               numeroObras: n(r.numero_obras ?? r.total_obras ?? r.total ?? r.count),
+              totalOs: n(r.total_os ?? r.qtd_os ?? r.numero_os),
               valorOrcado: n(r.valor_orcado ?? r.total_orcado),
               valorRealizado: n(r.valor_realizado ?? r.total_realizado),
             };
@@ -59,12 +60,25 @@ export function useResumoObras(params: FiltrosResumoObras) {
           .in("id_obra", ids).order("id_obra"));
         for (const linha of linhas) valores.set(linha.id_obra, linha);
       }
-      return somarResumoObras(obras.map(obra => {
+      const semQtdOs = obras.filter(obra => obra.qtd_os === undefined || obra.qtd_os === null);
+      let totalOsExtras = 0;
+      for (let offset = 0; offset < semQtdOs.length; offset += 200) {
+        const ids = semQtdOs.slice(offset, offset + 200).map(obra => obra.id_obra);
+        const { count, error } = await supabase
+          .from("caderno")
+          .select("id_os", { count: "exact", head: true })
+          .is("deleted_at", null)
+          .in("id_obra", ids);
+        if (error) throw error;
+        totalOsExtras += count ?? 0;
+      }
+      const resumo = somarResumoObras(obras.map(obra => {
         if (obra.valor_orcado !== undefined && obra.valor_realizado !== undefined) return obra;
         const valor = valores.get(obra.id_obra);
         if (!valor) throw new Error("Não foi possível consultar os valores de todas as obras filtradas.");
-        return valor;
+        return { ...valor, qtd_os: obra.qtd_os };
       }));
+      return { ...resumo, totalOs: resumo.totalOs + totalOsExtras };
     },
   });
 }

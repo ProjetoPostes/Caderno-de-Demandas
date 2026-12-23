@@ -29,7 +29,14 @@ describe("indicadores das obras filtradas", () => {
     });
   });
   test("resultado vazio tem três totais zero", () => {
-    expect(somarResumoObras([])).toEqual({ numeroObras: 0, valorOrcado: 0, valorRealizado: 0 });
+    expect(somarResumoObras([])).toEqual({ numeroObras: 0, totalOs: 0, valorOrcado: 0, valorRealizado: 0 });
+  });
+  test("quantidade de OSs soma todas as obras filtradas e trata nulos como zero", () => {
+    expect(somarResumoObras([
+      { id_obra: 1, qtd_os: 12 },
+      { id_obra: 2, qtd_os: "5" },
+      { id_obra: 3, qtd_os: null },
+    ]).totalOs).toBe(17);
   });
   test("não apresenta total parcial quando a paginação falha", async () => {
     await expect(obrasFiltradasParaResumo(async () => ({ rows: [{ id_obra: 1 }], total: 2 }))).rejects.toThrow("todas as obras");

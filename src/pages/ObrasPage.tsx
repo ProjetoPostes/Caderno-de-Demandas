@@ -1,7 +1,7 @@
 import { useDebounce } from "@/hooks/useDebounce";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Wallet, Banknote, Loader2, Send, Download } from "lucide-react";
+import { Building2, FileText, Wallet, Banknote, Loader2, Send, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EnviarOsObrasDialog } from "@/components/EnviarOsObrasDialog";
@@ -120,9 +120,10 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
         }
         summary={
           <div className="space-y-2">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy={atualizando}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy={atualizando}>
               {[
                 { titulo: "Número de obras", valor: resumo.data?.numeroObras.toLocaleString("pt-BR"), Icone: Building2 },
+                { titulo: "Quantidade de OSs", valor: resumo.data?.totalOs.toLocaleString("pt-BR"), Icone: FileText },
                 { titulo: "Valor orçado", valor: resumo.data && moeda.format(resumo.data.valorOrcado), Icone: Wallet },
                 { titulo: "Valor realizado", valor: resumo.data && moeda.format(resumo.data.valorRealizado), Icone: Banknote },
               ].map(({ titulo, valor, Icone }) => (
