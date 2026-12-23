@@ -1,5 +1,5 @@
 import { useDebounce } from "@/hooks/useDebounce";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Star, Copy, Save, Loader2, AlertTriangle, CheckCircle2, MapPin, IdCard, ClipboardCheck, StickyNote, Users, SearchCheck, FileText, Download, Ruler } from "lucide-react";
@@ -66,12 +66,14 @@ type PrioritarioRowExt = Prioritario & {
 };
 
 // Contagens apenas para exibição (derivadas dos registros existentes)
-function usePrioritariosKpis(search = "", filters: FiltrosTabela = {}) {
+// Só é consultado quando a lista não trouxe os totais (função unificada ainda não criada no banco).
+function usePrioritariosKpis(search = "", filters: FiltrosTabela = {}, enabled = true) {
   const ativos = Object.fromEntries(Object.entries(filters).filter(([, v]) => Array.isArray(v) ? v.length > 0 : !!v));
   const temMulti = Object.values(ativos).some(Array.isArray);
   const filtrado = !!search.trim() || Object.keys(ativos).length > 0;
   return useQuery({
     queryKey: ["prioritarios-kpis", search, ativos],
+    enabled,
     placeholderData: (anterior) => anterior,
     queryFn: async () => {
       const rapido = temMulti
@@ -175,7 +177,12 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
   const filtrosAtraso = useDebounce(filters, 350);
 
   const { data, isLoading } = usePrioritarios({ page, pageSize: PAGE_SIZE, search: buscaAtraso, sortField, sortDir, filters: filtrosAtraso });
-  const { data: kpis } = usePrioritariosKpis(buscaAtraso, filtrosAtraso);
+  // Os cards vêm da mesma seleção da lista; a consulta separada é só reserva.
+  const { data: kpisReserva } = usePrioritariosKpis(buscaAtraso, filtrosAtraso, !!data && !data.kpis);
+  const kpisAtuais = data ? data.kpis ?? kpisReserva : undefined;
+  const ultimosKpis = useRef(kpisAtuais);
+  if (kpisAtuais) ultimosKpis.current = kpisAtuais;
+  const kpis = kpisAtuais ?? ultimosKpis.current;
   const { data: tranchesOpcoes } = useTranchesPrioritario();
   const corTranche = useMemo(() => criarCorTranche(tranchesOpcoes ?? []), [tranchesOpcoes]);
   const navigate = useNavigate();

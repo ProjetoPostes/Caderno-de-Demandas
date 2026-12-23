@@ -157,28 +157,73 @@ export interface SalvarAnaliseArgs {
   concluir: boolean;
 }
 
+type ValorComplementar = string | number | boolean | null;
+
+/** Texto vazio equivale a nulo, como a função do banco grava. */
+const textoOuNulo = (v: Json | undefined) => (typeof v === "string" && v !== "" ? v : null);
+const numeroOuNulo = (v: Json | undefined) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string" || v.trim() === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+const LEITORES_COMPLEMENTARES: Record<string, (v: Json | undefined) => ValorComplementar> = {
+  cpf_validado: textoOuNulo,
+  validacao_nome: (v) => (typeof v === "boolean" ? v : null),
+  nome_validado: textoOuNulo,
+  latitude_uc: numeroOuNulo,
+  longitude_uc: numeroOuNulo,
+};
+
+/** Campos que a versão antiga de salvar_analise_os não grava; só os que vieram no envio. */
+export function camposComplementares(dados: Record<string, Json>): Record<string, ValorComplementar> {
+  const campos: Record<string, ValorComplementar> = {};
+  for (const [campo, ler] of Object.entries(LEITORES_COMPLEMENTARES)) {
+    if (campo in dados) campos[campo] = ler(dados[campo]);
+  }
+  return campos;
+}
+
+/** Compara o valor gravado com o enviado; números podem voltar como texto do banco. */
+function mesmoValor(gravado: unknown, enviado: ValorComplementar): boolean {
+  const normalizado = gravado === "" || gravado === undefined ? null : gravado;
+  if (normalizado === null || enviado === null) return normalizado === enviado;
+  if (typeof enviado === "number") return Number(normalizado) === enviado;
+  return normalizado === enviado;
+}
+
 export function useSalvarAnalise() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ idOs, dados, criterios, concluir }: SalvarAnaliseArgs) => {
-      const { cpf_validado, validacao_nome, nome_validado, ...dadosAnalise } = dados;
+      // A função grava a análise inteira, validação do beneficiário incluída, em uma só transação.
       const { data, error } = await supabase.rpc("salvar_analise_os", {
         p_id_os: idOs,
-        p_dados: dadosAnalise as Json,
+        p_dados: dados as Json,
         p_criterios: criterios,
         p_concluir: concluir,
       });
       if (error) throw error;
       const idAnalise = data as string;
-      const { error: erroValidacaoBeneficiario } = await supabase
+
+      // Compatibilidade: a versão antiga da função ignora estes campos. Confere o que ficou
+      // gravado e só complementa quando difere, sem tocar em campo que não foi enviado.
+      const esperado = camposComplementares(dados);
+      const campos = Object.keys(esperado);
+      if (campos.length === 0) return idAnalise;
+      const { data: gravado, error: erroLeitura } = await supabase
         .from("analise_os")
-        .update({
-          cpf_validado: typeof cpf_validado === "string" ? cpf_validado : null,
-          validacao_nome: typeof validacao_nome === "boolean" ? validacao_nome : null,
-          nome_validado: typeof nome_validado === "string" ? nome_validado : null,
-        })
-        .eq("id_analise", idAnalise);
-      if (erroValidacaoBeneficiario) throw erroValidacaoBeneficiario;
+        .select(campos.join(", "))
+        .eq("id_analise", idAnalise)
+        .maybeSingle();
+      if (erroLeitura) throw erroLeitura;
+      const atual = (gravado ?? {}) as Record<string, unknown>;
+      const pendentes = Object.fromEntries(campos.filter((c) => !mesmoValor(atual[c], esperado[c])).map((c) => [c, esperado[c]]));
+      if (Object.keys(pendentes).length > 0) {
+        const { error: erroComplemento } = await supabase.from("analise_os").update(pendentes).eq("id_analise", idAnalise);
+        if (erroComplemento) throw erroComplemento;
+      }
       return idAnalise;
     },
     onSuccess: (_data, vars) => {

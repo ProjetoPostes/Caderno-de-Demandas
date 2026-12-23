@@ -10,7 +10,10 @@ import { listarObrasFiltradas } from "@/lib/obrasFiltradas";
 import type { FiltrosTabela } from "@/lib/filtrosMulti";
 import { aplicarFiltroColuna } from "@/lib/valoresColuna";
 import { ordenarPorNomeCliente } from "@/lib/ordenacaoOsObra";
-import { aplicarFiltrosPrioritarios, expressaoClientesDaObra, type ClienteDaObra } from "@/lib/filtrosPrioritarios";
+import {
+  aplicarFiltrosPrioritarios, expressaoClientesDaObra, lerRespostaPrioritarios, parametrosPrioritarios,
+  type ClienteDaObra, type ConsultaPrioritarios, type PaginaPrioritarios,
+} from "@/lib/filtrosPrioritarios";
 import type { Obra, Localidade, Prioritario, historico_os } from "@/types/database";
 import type {
   ObraFormData,
@@ -239,8 +242,24 @@ function ordenarPrioritarios(q: any, sortField: string, sortDir: SortDir) {
   return q.order(sortField, { ascending: sortDir === "asc" }).order("id", { ascending: true });
 }
 
-export async function listarPrioritarios(params: ListParams = {}): Promise<Paged<Prioritario>> {
+/** Lista, exportação e cards pela mesma seleção no banco; null enquanto a função não existir. */
+async function chamarPrioritariosFiltrados(consulta: ConsultaPrioritarios) {
+  const { data, error } = await supabase.rpc("get_prioritarios_filtrados" as never, parametrosPrioritarios(consulta) as never);
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") return null;
+    throw error;
+  }
+  const resposta = lerRespostaPrioritarios<Prioritario>(data);
+  if (!resposta) throw new Error("Resposta inesperada de get_prioritarios_filtrados.");
+  return resposta;
+}
+
+const TAMANHO_LOTE_EXPORTACAO = 1000;
+
+export async function listarPrioritarios(params: ListParams = {}): Promise<PaginaPrioritarios<Prioritario>> {
   const { page = 1, pageSize = 20, search = "", sortField = "nome", sortDir = "asc", filters } = params;
+  const unificada = await chamarPrioritariosFiltrados({ page, pageSize, search, sortField, sortDir, filters });
+  if (unificada) return unificada;
   const criarConsulta = await prepararConsultaPrioritarios(search, filters);
   if (!criarConsulta) return { rows: [], total: 0 };
   const q = ordenarPrioritarios(criarConsulta(), sortField, sortDir).range((page - 1) * pageSize, page * pageSize - 1);
@@ -252,6 +271,18 @@ export async function listarPrioritarios(params: ListParams = {}): Promise<Paged
 /** Busca todas as páginas do resultado filtrado, sem depender da paginação visível. */
 export async function buscarPrioritariosFiltrados(params: ListParams = {}): Promise<Prioritario[]> {
   const { search = "", sortField = "nome", sortDir = "asc", filters } = params;
+  const lote = (page: number) =>
+    chamarPrioritariosFiltrados({ page, pageSize: TAMANHO_LOTE_EXPORTACAO, search, sortField, sortDir, filters });
+  const primeira = await lote(1);
+  if (primeira) {
+    const registros = [...primeira.rows];
+    for (let page = 2; registros.length < primeira.total; page++) {
+      const proxima = await lote(page);
+      if (!proxima?.rows.length) break;
+      registros.push(...proxima.rows);
+    }
+    return registros;
+  }
   const criarConsulta = await prepararConsultaPrioritarios(search, filters);
   if (!criarConsulta) return [];
   return buscarTodos<Prioritario>((head) => ordenarPrioritarios(criarConsulta(head, head), sortField, sortDir));

@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Prioritários: lista, XLSX e cards pela mesma função; SQL testado em banco local, 282 testes e compilação OK, tela conferida com dados simulados com e sem a função.
+- [x] Análise da OS gravada em uma única chamada, com reserva para a função antiga; SQL testado em banco local.
+- [ ] Executar salvar_analise_os.sql e get_prioritarios_filtrados.sql no banco externo; depende do proprietário.
+
 - [x] Filtro Controle OS com múltiplas opções no Caderno e XLSX; 271 testes e compilação OK, seleção/limpeza/persistência/download conferidos com dados simulados.
 - [ ] Executar get_caderno_filtrado_filtros.sql no banco externo para ativar Controle OS e Localidade; depende do proprietário.
 

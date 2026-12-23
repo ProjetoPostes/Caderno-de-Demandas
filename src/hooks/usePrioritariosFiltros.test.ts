@@ -3,7 +3,10 @@ import { FILTRO_EM_BRANCO, FILTRO_PREENCHIDO } from "../lib/valoresColuna";
 
 const chamadas: unknown[][] = [];
 let clientes = [{ id_cliente: 42, cliente: { cpf: "12345678901" } }];
+// Estes testes cobrem a consulta de reserva: a função unificada ainda não existe no banco.
+const rpc = mock(async (..._args: unknown[]) => ({ data: null, error: { code: "PGRST202", message: "função não encontrada" } }));
 mock.module("@/integrations/supabase/client", () => ({ supabase: {
+  rpc,
   from: (tabela: string) => {
     let head = false;
     const q = {
@@ -66,4 +69,9 @@ test("exportação busca todas as páginas com a busca e os filtros atuais", asy
   expect(chamadas).toContainEqual(["prioritario", "order", "nome", { ascending: false }]);
   expect(chamadas).toContainEqual(["prioritario", "range", 0, 999]);
   expect(chamadas).toContainEqual(["prioritario", "range", 20, 20]);
+});
+
+test("a consulta de reserva só entra depois de tentar a função unificada", () => {
+  expect(rpc.mock.calls.length).toBeGreaterThan(0);
+  expect(rpc.mock.calls.every((c) => c[0] === "get_prioritarios_filtrados")).toBe(true);
 });
