@@ -40,6 +40,3 @@
 - Works XLSX export maps filtered RPC rows through tested `src/lib/obrasExportacao.ts` (`obraParaPlanilha`, `id_obra` as the first column) and downloads every filtered work via `listarTodasObrasFiltradas`, never just the visible page.
 - OS analysis: `coordenada_x/y_solicitacao` = decimal degrees, `coordenada_x/y_utm` = UTM; the untyped pair is computed on screen by tested `converterCoordenadas`.
 - OS map: Leaflet + keyless Esri satellite tiles.
-- Prioritários list, XLSX and cards read one selection from `get_prioritarios_filtrados` (params built by tested `parametrosPrioritarios`); the direct-table query and old KPI RPCs are only a fallback while that function is missing, so matching rules change in both.
-- `salvar_analise_os` receives the full analysis payload in one call; `useSalvarAnalise` rereads only the fields older function versions ignore and patches differences, never clearing a field that was not sent.
-- SQL for functions deployed by the owner lives in `database/` and is checked against a throwaway local Postgres before delivery, because the external database cannot be reached from the repo.
