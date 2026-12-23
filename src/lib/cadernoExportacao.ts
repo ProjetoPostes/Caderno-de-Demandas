@@ -1,23 +1,39 @@
+import type { Caderno } from "@/types/database";
+
 export interface AnaliseCadernoExportavel {
-  id_os: string;
   numero_uc: string | null;
   nome_unidade_consumidora: string | null;
   coordenada_x_solicitacao: number | null;
   coordenada_y_solicitacao: number | null;
 }
 
-/** Consulta somente as OSs exportadas, sem varrer a tabela de análises. */
-export async function lerAnalisesCaderno(
-  ids: readonly string[],
-  lerLote: (ids: string[]) => Promise<AnaliseCadernoExportavel[]>,
-): Promise<Map<string, AnaliseCadernoExportavel>> {
-  const unicos = [...new Set(ids.filter(Boolean))];
-  const analises = new Map<string, AnaliseCadernoExportavel>();
-  for (let inicio = 0; inicio < unicos.length; inicio += 200) {
-    const linhas = await lerLote(unicos.slice(inicio, inicio + 200));
-    for (const linha of linhas) analises.set(linha.id_os, linha);
+export type LinhaCadernoExportavel = Caderno & AnaliseCadernoExportavel;
+const camposAnalise = ["numero_uc", "nome_unidade_consumidora", "coordenada_x_solicitacao", "coordenada_y_solicitacao"];
+
+/** Cada página já inclui a análise. Falhas nunca geram planilhas parciais. */
+export async function lerExportacaoCaderno(
+  lerPagina: (page: number, pageSize: number) => Promise<unknown>,
+): Promise<LinhaCadernoExportavel[]> {
+  const linhas: LinhaCadernoExportavel[] = [];
+  const tamanho = 500;
+  let total: number | undefined;
+  for (let page = 1; ; page++) {
+    const resposta = await lerPagina(page, tamanho) as { rows?: LinhaCadernoExportavel[]; total?: number } | null;
+    if (!resposta || !Array.isArray(resposta.rows) || !Number.isSafeInteger(resposta.total) || resposta.total! < 0) {
+      throw new Error("Resposta inválida da função de exportação do Caderno.");
+    }
+    if (total !== undefined && total !== resposta.total) throw new Error("Os dados mudaram durante a exportação. Tente novamente.");
+    total = resposta.total!;
+    for (const linha of resposta.rows) {
+      if (!linha || !camposAnalise.every((campo) => Object.prototype.hasOwnProperty.call(linha, campo))) {
+        throw new Error("Execute o SQL atualizado get_caderno_filtrado_filtros para exportar os dados da análise.");
+      }
+    }
+    if (resposta.rows.length > tamanho || linhas.length + resposta.rows.length > total) throw new Error("Paginação inválida na exportação do Caderno.");
+    linhas.push(...resposta.rows);
+    if (linhas.length === total) return linhas;
+    if (resposta.rows.length !== tamanho) throw new Error("A função retornou uma exportação incompleta. Tente novamente.");
   }
-  return analises;
 }
 
 export function colunasAnaliseCaderno(analise?: AnaliseCadernoExportavel) {

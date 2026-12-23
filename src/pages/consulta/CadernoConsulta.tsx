@@ -28,7 +28,7 @@ import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserMenu } from "@/components/UserMenu";
 import { exportToExcel } from "@/lib/excelUtils";
-import { carregarAnalisesCaderno } from "@/hooks/cadernoExportacao";
+import { carregarExportacaoCaderno } from "@/hooks/cadernoExportacao";
 import { colunasAnaliseCaderno } from "@/lib/cadernoExportacao";
 import { toast } from "sonner";
 import { maskCpf } from "@/lib/cpfMask";
@@ -118,14 +118,23 @@ export default function CadernoConsulta() {
   };
 
   const handleExport = async () => {
-    let analises: Awaited<ReturnType<typeof carregarAnalisesCaderno>>;
+    let todas: Awaited<ReturnType<typeof carregarExportacaoCaderno>>;
     try {
-      analises = await carregarAnalisesCaderno(filteredData.map((item) => item.id));
+      if (!filteredData.length) throw new Error("Nenhum dado para exportar");
+      const opcao = (valor: string) => valor === "all" ? [] : [valor];
+      const selecionados = new Set(filteredData.map((item) => item.id));
+      // Mantém a seleção desta tela, inclusive busca e prioridade, sem reler analise_os.
+      todas = (await carregarExportacaoCaderno({
+        search: "", numObra: "", status: opcao(filterStatus), regional: opcao(filterRegional),
+        tranche: opcao(filterTranche), tipoCarta: opcao(filterTipoCarta),
+        localidade: [], controleOs: [], pendencias: [],
+      })).filter((item) => selecionados.has(item.id));
+      if (todas.length !== selecionados.size) throw new Error("Os dados mudaram. Atualize a tela e tente exportar novamente.");
     } catch (err) {
       toast.error(`Erro ao exportar: ${err instanceof Error ? err.message : String(err)}`);
       return;
     }
-    const exportData = filteredData.map((item) => ({
+    const exportData = todas.map((item) => ({
       NUMOS: item.numos,
       NUMOBRA: item.numobra,
       STATUS: item.status,
@@ -138,7 +147,7 @@ export default function CadernoConsulta() {
       TRANCHE: item.tranche,
       PRIORIDADE: item.prioridade,
       TIPO_CARTA: item.tipo_carta_enviada,
-      ...colunasAnaliseCaderno(analises.get(item.id)),
+      ...colunasAnaliseCaderno(item),
     }));
     exportToExcel(exportData, "Caderno", `caderno_consulta_${new Date().toISOString().split("T")[0]}.xlsx`)
       .then(() => toast.success("Dados exportados com sucesso!"))

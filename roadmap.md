@@ -1,19 +1,20 @@
 # Roadmap
 
 - [x] Opções de filtro de Localidades e Histórico OS só pela função do banco, sem reserva; SQL testado em banco local.
-- [ ] Executar get_filtros_localidades_historico.sql no banco externo; depende do proprietário.
+- [x] Executar get_filtros_localidades_historico.sql no banco externo; depende do proprietário.
 
 - [x] Obras: filtros com várias opções resolvidos no banco em uma consulta (lista, XLSX e cards); SQL testado em banco local e igual ao atual nos casos de uma opção.
-- [ ] Executar get_obras_filtradas.sql no banco externo; até lá, marcar mais de uma opção em Obras mostra aviso. Depende do proprietário.
-- [ ] Dados da análise no XLSX do Caderno pelo banco (item 4).
+- [x] Executar get_obras_filtradas.sql no banco externo; até lá, marcar mais de uma opção em Obras mostra aviso. Depende do proprietário.
+- [x] Dados da análise no XLSX do Caderno pela mesma função e sem consulta alternativa (item 4).
+- [ ] Executar a atualização get_caderno_filtrado_filtros_exportacao.sql no banco externo; depende do proprietário.
 
 - [x] Vincular ODS, TXT de UCs e Concluir demanda gravados em uma única transação, com reserva em etapas; SQL testado em banco local com consultor e operador.
 - [x] salvar_analise_os acusa erro quando a alteração é bloqueada (consultor); testado em banco local.
-- [ ] Executar gravacoes_em_uma_etapa.sql e o novo salvar_analise_os.sql no banco externo; depende do proprietário.
+- [x] Executar gravacoes_em_uma_etapa.sql e o novo salvar_analise_os.sql no banco externo; depende do proprietário.
 
 - [x] Prioritários: lista, XLSX e cards pela mesma função; SQL testado em banco local, 282 testes e compilação OK, tela conferida com dados simulados com e sem a função.
 - [x] Análise da OS gravada em uma única chamada, com reserva para a função antiga; SQL testado em banco local.
-- [ ] Executar salvar_analise_os.sql e get_prioritarios_filtrados.sql no banco externo; depende do proprietário.
+- [x] Executar salvar_analise_os.sql e get_prioritarios_filtrados.sql no banco externo; depende do proprietário.
 
 - [x] Filtro Controle OS com múltiplas opções no Caderno e XLSX; 271 testes e compilação OK, seleção/limpeza/persistência/download conferidos com dados simulados.
 - [ ] Executar get_caderno_filtrado_filtros.sql no banco externo para ativar Controle OS e Localidade; depende do proprietário.

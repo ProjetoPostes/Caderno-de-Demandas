@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { buscarPaginaCaderno, useCadernoFiltrado } from "@/hooks/useCadernoFiltrado";
+import { useCadernoFiltrado } from "@/hooks/useCadernoFiltrado";
 import type { FiltrosCaderno } from "@/lib/cadernoFiltro";
 import { useNavigate } from "react-router-dom";
 import { useCaderno } from "@/hooks/useCaderno";
@@ -36,7 +36,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { exportToExcel } from "@/lib/excelUtils";
-import { carregarAnalisesCaderno } from "@/hooks/cadernoExportacao";
+import { carregarExportacaoCaderno } from "@/hooks/cadernoExportacao";
 import { colunasAnaliseCaderno } from "@/lib/cadernoExportacao";
 import { toast } from "sonner";
 import { DemandaDetailDialog } from "@/components/DemandaDetailDialog";
@@ -263,10 +263,8 @@ export default function Caderno() {
 
   const handleExport = async () => {
     let todas;
-    let analises: Awaited<ReturnType<typeof carregarAnalisesCaderno>>;
     try {
-      todas = (await buscarPaginaCaderno(queryClient, filtros, 1, Math.max(totalFiltrado, 1))).rows;
-      analises = await carregarAnalisesCaderno(todas.map((item) => item.id));
+      todas = await carregarExportacaoCaderno(filtros);
     } catch (err) {
       toast.error(`Erro ao exportar: ${err instanceof Error ? err.message : String(err)}`);
       return;
@@ -282,7 +280,7 @@ export default function Caderno() {
       NUMTEL: item.numtel,
       RESPONSAVEL: item.responsavel,
       TRANCHE: item.tranche,
-      ...colunasAnaliseCaderno(analises.get(item.id)),
+      ...colunasAnaliseCaderno(item),
     }));
     exportToExcel(exportData, "Caderno", `caderno_${new Date().toISOString().split("T")[0]}.xlsx`)
       .then(() => toast.success("Dados exportados com sucesso!"))

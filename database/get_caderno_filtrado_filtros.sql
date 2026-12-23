@@ -1,4 +1,5 @@
--- Filtros de localidade e Controle OS paginados. Execute no SQL Editor do banco existente.
+-- Atualiza a função existente: filtros e dados da análise no XLSX do Caderno.
+-- Apenas leitura; não altera registros, colunas ou políticas.
 -- Mantém get_caderno_filtrado original e respeita as permissões das tabelas.
 BEGIN;
 CREATE OR REPLACE FUNCTION public.get_caderno_filtrado_filtros(
@@ -38,7 +39,8 @@ BEGIN
       c.responsavel, c.prioridade, c.observacao, c.empreiteira, c.bloco_cliente,
       c.created_at, c.updated_at, c.deleted_at,
       a.id_os AS a_id, a.validacao_municipio, a.validacao_cpf, a.enquadramento_beneficiario,
-      a.coordenadas_conferidas, a.comunidade_validada, a.nome_consumidor_validado, a.casa
+      a.coordenadas_conferidas, a.comunidade_validada, a.nome_consumidor_validado, a.casa,
+      a.numero_uc, a.nome_unidade_consumidora, a.coordenada_x_solicitacao, a.coordenada_y_solicitacao
     FROM caderno c
     LEFT JOIN cliente cli   ON cli.id_cliente = c.id_cliente
     LEFT JOIN obra o        ON o.id_obra = c.id_obra
