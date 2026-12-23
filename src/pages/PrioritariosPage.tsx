@@ -234,7 +234,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
   const [salvando, setSalvando] = useState(false);
   const [consultandoMunicipio, setConsultandoMunicipio] = useState(false);
   const { data: osList, isLoading: loadingOs } = usePrioritarioOsList(selected?.id_cliente, selected?.cpf_corrigido);
-  const { data: municipios = [] } = useMunicipiosLocalidade();
+  const { data: municipios = [], isError: erroMunicipios, refetch: recarregarMunicipios } = useMunicipiosLocalidade();
   const distanciaSalva = selected?.distancia_enbpar_m != null && String(selected.distancia_enbpar_m).trim() !== "" ? Number(selected.distancia_enbpar_m) : null;
   const distanciaEnbpar = distanciaSalva != null && Number.isFinite(distanciaSalva)
     ? `${distanciaSalva.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
@@ -572,6 +572,10 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
                           {municipios.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                         </SelectContent>
                       </Select>
+                      {erroMunicipios && <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
+                        Não foi possível carregar a lista de municípios.
+                        <Button type="button" variant="ghost" size="sm" onClick={() => recarregarMunicipios()}>Tentar novamente</Button>
+                      </div>}
                       {erro("nome_municipio_correto")}
                     </div>
                     <div className="min-w-0 space-y-2">
