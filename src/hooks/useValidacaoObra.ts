@@ -3,6 +3,24 @@ import { supabase } from "@/integrations/supabase/client";
 import { analisesComUcNoTxt, conferirSelecaoTxt } from "@/lib/validacaoEnbparTxt";
 import { buscarTodos } from "@/lib/buscarTodos";
 
+const funcaoAusente = (e: { code?: string }) => e.code === "PGRST202" || e.code === "42883";
+
+/** Grava o TXT na obra e marca as OSs em uma só transação; null enquanto a função não existe no banco. */
+export async function salvarTxtUcsObra(idObra: number, conteudo: string): Promise<{ txt: string; marcadas: number } | null> {
+  const { data, error } = await (supabase.rpc as any)("salvar_txt_ucs_obra", { p_id_obra: idObra, p_txt: conteudo });
+  if (error) { if (funcaoAusente(error)) return null; throw error; }
+  const r = data as { txt_ucs: string; os_marcadas: number };
+  if (r?.txt_ucs !== conteudo) throw new Error("Não foi possível confirmar o conteúdo do TXT salvo.");
+  return { txt: r.txt_ucs, marcadas: r.os_marcadas };
+}
+
+/** Vincula a ODS e copia ODS / Status ODS para a obra em uma só transação; null enquanto a função não existe no banco. */
+export async function vincularOdsObra(idObra: number, numOds: string): Promise<{ num_ods: string; status_ods: string | null } | null> {
+  const { data, error } = await (supabase.rpc as any)("vincular_ods_obra", { p_id_obra: idObra, p_num_ods: numOds });
+  if (error) { if (funcaoAusente(error)) return null; throw error; }
+  return data as { num_ods: string; status_ods: string | null };
+}
+
 export interface ObraValidacao {
   id_obra: number;
   num_obra: string | null;
@@ -159,6 +177,9 @@ export function useGerarTxtObra(idObra: number) {
     mutationFn: async (selecionadas: AnaliseUcObra[]) => {
       const atuais = await buscarAnalisesUcsDaObra(idObra);
       const conteudo = conferirSelecaoTxt(selecionadas, atuais);
+      const unico = await salvarTxtUcsObra(idObra, conteudo);
+      if (unico) return unico.txt;
+      // Compatibilidade enquanto a função não existe no banco: grava em etapas.
       const { data, error } = await supabase.from("obra")
         .update({ txt_ucs: conteudo, check_txt: "Sim" } as never).eq("id_obra", idObra)
         .select("txt_ucs").single();

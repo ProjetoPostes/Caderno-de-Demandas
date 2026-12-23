@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Vincular ODS, TXT de UCs e Concluir demanda gravados em uma única transação, com reserva em etapas; SQL testado em banco local com consultor e operador.
+- [x] salvar_analise_os acusa erro quando a alteração é bloqueada (consultor); testado em banco local.
+- [ ] Executar gravacoes_em_uma_etapa.sql e o novo salvar_analise_os.sql no banco externo; depende do proprietário.
+
 - [x] Prioritários: lista, XLSX e cards pela mesma função; SQL testado em banco local, 282 testes e compilação OK, tela conferida com dados simulados com e sem a função.
 - [x] Análise da OS gravada em uma única chamada, com reserva para a função antiga; SQL testado em banco local.
 - [ ] Executar salvar_analise_os.sql e get_prioritarios_filtrados.sql no banco externo; depende do proprietário.

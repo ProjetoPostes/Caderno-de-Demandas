@@ -24,7 +24,7 @@ import { HistoricoObraButton } from "@/components/HistoricoObraButton";
 import { PresencaAvatares } from "@/components/PresencaAvatares";
 import {
   useExcluirQuantitativo, useObraDetalhe, useQuantitativosObra, useSalvarQuantitativo,
-  useGerarTxtObra, useAnalisesTxtObra, useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra, buscarAnalisesUcsDaObra, marcarTxtGeradoOs,
+  useGerarTxtObra, useAnalisesTxtObra, useSalvarValidacaoObra, useTiposQuantitativos, buscarUcsDaObra, buscarAnalisesUcsDaObra, marcarTxtGeradoOs, salvarTxtUcsObra, vincularOdsObra,
 } from "@/hooks/useValidacaoObra";
 import {
   FileText,
@@ -185,22 +185,26 @@ export default function ValidacaoObra() {
       if (error) throw error;
       const decisao = decidirVinculoOds(num, data as RegistroOds | null, idObra);
       if (!decisao.ok || !decisao.registro) { setErroOds(decisao.mensagem ?? "ODS inválida."); return; }
-      const reg = decisao.registro;
-      if (reg.id_obra !== idObra) {
-        const { error: e1 } = await (supabase.from as any)("ods").update({ id_obra: idObra }).eq("id_ods", reg.id_ods);
-        if (e1) {
-          if ((e1 as { code?: string }).code === "23505") { setErroOds("Esta obra já tem outra ODS vigente vinculada. Desvincule a atual antes de vincular uma nova."); return; }
-          throw e1;
+      let reg = decisao.registro;
+      // Vínculo e cópia para a obra gravados juntos pelo banco.
+      const unico = await vincularOdsObra(idObra, reg.num_ods);
+      if (unico) reg = { ...reg, ...unico };
+      else {
+        // Compatibilidade enquanto a função não existe no banco: grava em etapas.
+        if (reg.id_obra !== idObra) {
+          const { error: e1 } = await (supabase.from as any)("ods").update({ id_obra: idObra }).eq("id_ods", reg.id_ods);
+          if (e1) throw e1;
         }
+        const { error: e2 } = await (supabase.from as any)("obra").update({ ods: reg.num_ods, status_ods: reg.status_ods }).eq("id_obra", idObra);
+        if (e2) throw e2;
       }
-      const { error: e2 } = await (supabase.from as any)("obra").update({ ods: reg.num_ods, status_ods: reg.status_ods }).eq("id_obra", idObra);
-      if (e2) throw e2;
       setForm((p) => ({ ...p, ods: reg.num_ods, status_ods: reg.status_ods ?? "" }));
       setEditandoOds(false);
       queryClient.invalidateQueries();
       toast.success(`ODS ${reg.num_ods} vinculada à obra`);
     } catch (e) {
       console.error(e);
+      if ((e as { code?: string }).code === "23505") { setErroOds("Esta obra já tem outra ODS vigente vinculada. Desvincule a atual antes de vincular uma nova."); return; }
       setErroOds(`Não foi possível vincular: ${(e as { message?: string }).message ?? "erro desconhecido"}`);
     } finally {
       setVinculandoOds(false);
@@ -229,9 +233,12 @@ export default function ValidacaoObra() {
         idsTxt = analisesComUcNoTxt(form.txt_ucs!, analises);
       }
       const campos = txtNovo ? { ...form, check_txt: "Sim" } : form;
+      // TXT e marcação das OSs gravados juntos pelo banco, antes dos demais campos da validação.
+      const unico = txtNovo ? await salvarTxtUcsObra(idObra!, form.txt_ucs!) : null;
       await salvarValidacao.mutateAsync({ ...dadosValidacaoObra(campos), data_analise: new Date().toISOString() });
       if (idsTxt.length) {
-        await marcarTxtGeradoOs(idsTxt);
+        // Compatibilidade enquanto a função não existe no banco: marca as OSs depois de salvar.
+        if (!unico) await marcarTxtGeradoOs(idsTxt);
         setForm(p => ({ ...p, check_txt: "Sim" }));
         queryClient.invalidateQueries({ queryKey: ["obra-os-list", idObra] });
         toast.success(`Validação salva. TXT gerado marcado como Sim em ${idsTxt.length} OS(s).`);

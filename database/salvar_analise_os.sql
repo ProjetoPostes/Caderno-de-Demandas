@@ -1,5 +1,7 @@
 -- salvar_analise_os: grava também cpf_validado, validacao_nome, nome_validado,
 -- latitude_uc e longitude_uc na mesma transação do restante da análise.
+-- Roda com as permissões de quem está logado e acusa erro quando a alteração é
+-- bloqueada, em vez de devolver sucesso sem gravar.
 -- Se alguma coluna não existir em analise_os, nada é alterado.
 BEGIN;
 
@@ -21,7 +23,7 @@ END $$;
 CREATE OR REPLACE FUNCTION public.salvar_analise_os(p_id_os uuid, p_dados jsonb, p_criterios bigint[] DEFAULT '{}'::bigint[], p_concluir boolean DEFAULT false)
  RETURNS uuid
  LANGUAGE plpgsql
- SECURITY DEFINER
+ SECURITY INVOKER
  SET search_path TO 'public'
 AS $function$
 DECLARE
@@ -29,6 +31,7 @@ DECLARE
   v_user_id uuid := auth.uid();
   v_criterio_id bigint;
   v_analista_id uuid;
+  v_linhas integer;
 BEGIN
   -- Extrair analista_responsavel_id validando se é UUID legítimo
   IF (p_dados->>'analista_responsavel_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
@@ -102,6 +105,12 @@ BEGIN
       updated_at = now(),
       updated_by = coalesce(v_user_id, updated_by)
     WHERE id_analise = v_id_analise;
+
+    -- Sem permissão de alteração o banco não grava nada e não acusa erro: avisa aqui
+    GET DIAGNOSTICS v_linhas = ROW_COUNT;
+    IF v_linhas = 0 THEN
+      RAISE EXCEPTION 'Você não tem permissão para alterar a análise desta OS. Nada foi gravado.' USING ERRCODE = '42501';
+    END IF;
 
     -- Atualizar critérios vinculados ao mesmo id_analise
     DELETE FROM public.analise_criterios WHERE id_analise = v_id_analise;
@@ -191,6 +200,9 @@ BEGIN
   RETURN v_id_analise;
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.salvar_analise_os(uuid, jsonb, bigint[], boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.salvar_analise_os(uuid, jsonb, bigint[], boolean) TO authenticated;
 
 COMMIT;
 

@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { mapDatabaseError } from "@/lib/errorHandler";
 import { softDelete } from "./useSecurityRpc";
-import { extractNumObras } from "@/lib/demandaObras";
+import { alvosConclusao } from "@/lib/demandaObras";
 
 export type CreateDemandaInput = Omit<
   Demanda,
@@ -14,7 +14,7 @@ export type CreateDemandaInput = Omit<
 
 export const TIPOS_DEMANDA = ["Envio de carta", "Análise", "Atualização de orçamento", "Geração de OS espelho"];
 
-export { extractNumObras } from "@/lib/demandaObras";
+export { extractNumObras, extractNumos } from "@/lib/demandaObras";
 export const TIPOS_CARTA = [
   "Futuro Pleito",
   "Sem casa",
@@ -24,19 +24,6 @@ export const TIPOS_CARTA = [
   "Suspensão de Obra",
   "Retomada de Obra",
 ];
-
-export const extractNumos = (descricao: string): number[] => {
-  const match = descricao.match(/\*{0,2}OSs? para tratativa:\*{0,2}\s*([\d,\s]+)/i);
-  if (match) {
-    return match[1]
-      .split(",")
-      .map((n) => parseInt(n.trim()))
-      .filter((n) => !isNaN(n));
-  }
-  const allNumbers = descricao.match(/\b\d{1,9}\b/g);
-  if (allNumbers) return allNumbers.map((n) => parseInt(n)).filter((n) => !isNaN(n));
-  return [];
-};
 
 // Strip the legacy `tipo` alias when sending to the DB (column doesn't exist)
 function stripDb(d: Partial<Demanda>): Record<string, unknown> {
@@ -120,29 +107,33 @@ export function useDemandas() {
 
   const concluirDemandaMutation = useMutation({
     mutationFn: async (demanda: Demanda) => {
+      const { numos, numObras: unicas } = alvosConclusao(demanda);
+      const dataCarta = new Date().toISOString().split("T")[0];
+
+      // Conclusão, carta no Caderno e responsável das obras gravados juntos pelo banco.
+      const { data: unico, error: erroUnico } = await (supabase.rpc as any)("concluir_demanda", {
+        p_id: demanda.id, p_num_os: numos, p_num_obras: unicas, p_data_carta: dataCarta,
+      });
+      if (!erroUnico) {
+        const r = (unico ?? {}) as { os_atualizadas?: number; obras_atualizadas?: number };
+        return { demanda, cadernoCount: r.os_atualizadas ?? 0, cadernoError: false, obrasCount: r.obras_atualizadas ?? 0 };
+      }
+      if (erroUnico.code !== "PGRST202" && erroUnico.code !== "42883") throw erroUnico;
+
+      // Compatibilidade enquanto a função não existe no banco: grava em etapas.
       let cadernoCount = 0;
       let cadernoError = false;
 
-      if (
-        demanda.tipo_demanda === "Envio de carta" &&
-        demanda.tipo_carta &&
-        demanda.descricao
-      ) {
-        const numos = extractNumos(demanda.descricao);
-        if (numos.length > 0) {
-          const { error: cadErr } = await supabase
-            .from("caderno")
-            .update({
-              tipo_carta_enviada: demanda.tipo_carta,
-              data_carta: new Date().toISOString().split("T")[0],
-            })
-            .in("num_os", numos);
-          if (cadErr) {
-            console.error("Erro ao atualizar caderno:", cadErr);
-            cadernoError = true;
-          } else {
-            cadernoCount = numos.length;
-          }
+      if (numos.length > 0) {
+        const { error: cadErr } = await supabase
+          .from("caderno")
+          .update({ tipo_carta_enviada: demanda.tipo_carta, data_carta: dataCarta })
+          .in("num_os", numos);
+        if (cadErr) {
+          console.error("Erro ao atualizar caderno:", cadErr);
+          cadernoError = true;
+        } else {
+          cadernoCount = numos.length;
         }
       }
 
@@ -154,11 +145,6 @@ export function useDemandas() {
 
       // Responsável das obras da demanda passa a ser quem concluiu
       let obrasCount = 0;
-      const numObras = [
-        ...extractNumObras(demanda.descricao ?? ""),
-        ...(demanda.num_obra ? [String(demanda.num_obra)] : []),
-      ];
-      const unicas = Array.from(new Set(numObras));
       if (unicas.length > 0 && user) {
         const { data: perfil } = await supabase
           .from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
