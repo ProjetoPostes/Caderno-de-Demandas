@@ -10,10 +10,15 @@ export interface FonteFiltros {
 }
 
 /** RPCs com SELECT DISTINCT no banco: evitam baixar a tabela inteira. */
-const RPC_FILTROS: Partial<Record<FonteFiltros["tabela"], string>> = {
+const RPC_FILTROS: Record<FonteFiltros["tabela"], string> = {
   obra: "get_filtros_obras",
   prioritario: "get_filtros_prioritarios",
+  localidade: "get_filtros_localidades",
+  historico_os: "get_filtros_historico_os",
 };
+
+/** Nestas tabelas as opções vêm somente da função: sem ela, o erro aparece na tela. */
+const SOMENTE_FUNCAO: ReadonlySet<FonteFiltros["tabela"]> = new Set(["localidade", "historico_os"]);
 
 export async function buscarFiltrosRpc(nome: string): Promise<Record<string, string[]>> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,34 +27,35 @@ export async function buscarFiltrosRpc(nome: string): Promise<Record<string, str
   return (data ?? {}) as Record<string, string[]>;
 }
 
+export async function buscarValoresColunas(fonte: FonteFiltros, colunas: string[]): Promise<Record<string, OpcaoColuna[]>> {
+  const incluirVazios = fonte.incluirVazios ?? true;
+  const resultado: Record<string, OpcaoColuna[]> = {};
+  const rpc = RPC_FILTROS[fonte.tabela];
+  const dados = await buscarFiltrosRpc(rpc);
+  for (const campo of colunas) {
+    if (!Array.isArray(dados[campo])) continue;
+    const opcoes = valoresUnicosColuna(dados[campo], false);
+    resultado[campo] = incluirVazios ? [{ value: FILTRO_NULO, label: "Não informado" }, ...opcoes] : opcoes;
+  }
+  const restantes = colunas.filter(c => !resultado[c]);
+  if (!restantes.length) return resultado;
+  if (SOMENTE_FUNCAO.has(fonte.tabela)) {
+    throw new Error(`A função ${rpc} não devolveu as opções de: ${restantes.join(", ")}.`);
+  }
+  const rows = await buscarTodos<Record<string, unknown>>((head) => head
+    ? supabase.from(fonte.tabela).select(fonte.chave, { count: "exact", head: true })
+    : supabase.from(fonte.tabela).select(restantes.join(",")).order(fonte.chave, { ascending: true }));
+  for (const campo of restantes) resultado[campo] = valoresUnicosColuna(rows.map(row => row[campo]), incluirVazios);
+  return resultado;
+}
+
 export function useValoresColunas(fonte: FonteFiltros | undefined, campos: string[]) {
   const colunas = [...new Set(campos)].sort();
   return useQuery({
     queryKey: ["valores-colunas", fonte, colunas],
     enabled: !!fonte && colunas.length > 0,
     staleTime: 10 * 60 * 1000,
-    queryFn: async (): Promise<Record<string, OpcaoColuna[]>> => {
-      if (!fonte || colunas.length === 0) return {};
-      const incluirVazios = fonte.incluirVazios ?? true;
-      const resultado: Record<string, OpcaoColuna[]> = {};
-      let restantes = colunas;
-      const rpc = RPC_FILTROS[fonte.tabela];
-      if (rpc) {
-        const dados = await buscarFiltrosRpc(rpc);
-        for (const campo of colunas) {
-          if (!Array.isArray(dados[campo])) continue;
-          const opcoes = valoresUnicosColuna(dados[campo], false);
-          resultado[campo] = incluirVazios ? [{ value: FILTRO_NULO, label: "Não informado" }, ...opcoes] : opcoes;
-        }
-        restantes = colunas.filter(c => !resultado[c]);
-      }
-      if (restantes.length) {
-        const rows = await buscarTodos<Record<string, unknown>>((head) => head
-          ? supabase.from(fonte.tabela).select(fonte.chave, { count: "exact", head: true })
-          : supabase.from(fonte.tabela).select(restantes.join(",")).order(fonte.chave, { ascending: true }));
-        for (const campo of restantes) resultado[campo] = valoresUnicosColuna(rows.map(row => row[campo]), incluirVazios);
-      }
-      return resultado;
-    },
+    queryFn: async (): Promise<Record<string, OpcaoColuna[]>> =>
+      !fonte || colunas.length === 0 ? {} : buscarValoresColunas(fonte, colunas),
   });
 }

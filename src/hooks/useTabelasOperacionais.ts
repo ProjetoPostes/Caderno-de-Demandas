@@ -596,19 +596,12 @@ export function useMunicipiosLocalidade() {
     queryKey: ["municipios-localidade"],
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
-      const rapido = await supabase.rpc("get_municipios_unicos");
-      if (!rapido.error && Array.isArray(rapido.data)) {
-        return (rapido.data as Array<string | { nome_lcd: string | null }>)
-          .map((r) => (typeof r === "string" ? r : r?.nome_lcd)?.trim() ?? "")
-          .filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
-      }
-      const nomes = new Set<string>();
-      const rows = await buscarTodos<{ nome_lcd: string | null }>((head) =>
-        head
-          ? supabase.from("localidade").select("nome_lcd", { count: "exact", head: true })
-          : supabase.from("localidade").select("nome_lcd").order("nome_lcd", { ascending: true }));
-      for (const r of rows) if (r.nome_lcd?.trim()) nomes.add(r.nome_lcd.trim());
-      return Array.from(nomes).sort((a, b) => a.localeCompare(b, "pt-BR"));
+      // Somente a função do banco: se ela falhar, o erro aparece em vez de baixar a tabela.
+      const { data, error } = await supabase.rpc("get_municipios_unicos");
+      if (error) throw error;
+      return ((data ?? []) as Array<string | { nome_lcd: string | null }>)
+        .map((r) => (typeof r === "string" ? r : r?.nome_lcd)?.trim() ?? "")
+        .filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
     },
   });
 }
