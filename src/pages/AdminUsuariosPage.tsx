@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -13,13 +13,21 @@ import { Loader2, Shield, UserPlus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AppRole } from "@/types/database";
 import { mensagemErroSegura } from "@/lib/mensagemErro";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAvatarUrls } from "@/hooks/useAvatarUrl";
+import { extrairCaminhoAvatar } from "@/lib/avatarPerfil";
 
+const iniciais = (nome: string | null) =>
+  nome?.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
+
+const chaveAvatar = (ref: string) => extrairCaminhoAvatar(ref) ?? ref;
 
 interface UserWithRole {
   id: string;
   user_id: string;
   full_name: string | null;
   cargo: string | null;
+  avatar_url: string | null;
   roles: AppRole[];
 }
 
@@ -43,7 +51,7 @@ export default function AdminUsuariosPage() {
       // Get all profiles
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, user_id, full_name, cargo");
+        .select("id, user_id, full_name, cargo, avatar_url");
 
       if (profilesError) throw profilesError;
 
@@ -66,6 +74,8 @@ export default function AdminUsuariosPage() {
     },
     enabled: isAdmin,
   });
+
+  const avatarUrls = useAvatarUrls(useMemo(() => (users ?? []).map((u) => u.avatar_url), [users]));
 
   const addRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: AppRole }) => {
@@ -180,7 +190,19 @@ export default function AdminUsuariosPage() {
                 {users?.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">
-                      {user.full_name || "Sem nome"}
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9">
+                          <AvatarImage
+                            src={user.avatar_url ? avatarUrls[chaveAvatar(user.avatar_url)] : undefined}
+                            alt={user.full_name || "Sem nome"}
+                            className="object-cover"
+                          />
+                          <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                            {iniciais(user.full_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span>{user.full_name || "Sem nome"}</span>
+                      </div>
                     </TableCell>
                     <TableCell>{user.cargo || "-"}</TableCell>
                     <TableCell>
