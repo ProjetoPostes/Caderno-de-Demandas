@@ -14,6 +14,10 @@ import { useDemandas, TIPOS_CARTA } from "@/hooks/useDemandas";
 import { createNotification } from "@/hooks/useNotifications";
 import { toast } from "sonner";
 import { readExcelFile } from "@/lib/excelUtils";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { buscarOssDasObras, obrasSemOs, itensPorTipo } from "@/lib/ossParaDemanda";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 interface EnviarOsObrasDialogProps {
   open: boolean;
@@ -45,6 +49,19 @@ export function EnviarOsObrasDialog({
   const [xlsxItems, setXlsxItems] = useState<Array<{ numos?: number; numobra?: number }>>([]);
   const [xlsxFileName, setXlsxFileName] = useState<string>("");
   const [activeTab, setActiveTab] = useState<"selecao" | "xlsx">("selecao");
+
+  const itensOriginais = activeTab === "xlsx" ? xlsxItems : selectedItems;
+  const numerosObras = obrasSemOs(itensOriginais);
+  const precisaBuscarOs = tipoEnvio === "os" && numerosObras.length > 0;
+  const ossObras = useQuery({
+    queryKey: ["oss-obras-envio-demanda", numerosObras],
+    enabled: open && precisaBuscarOs,
+    queryFn: () => buscarOssDasObras(supabase, numerosObras),
+    staleTime: 0,
+    retry: false,
+  });
+  const aguardandoOs = precisaBuscarOs && (ossObras.isPending || ossObras.isFetching);
+  const erroOs = precisaBuscarOs && ossObras.isError;
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -93,13 +110,12 @@ export function EnviarOsObrasDialog({
   };
 
   const getItemsToSend = () => {
-    if (activeTab === "xlsx") {
-      return xlsxItems;
-    }
-    return selectedItems;
+    if (precisaBuscarOs && (aguardandoOs || erroOs)) return [];
+    return itensPorTipo([...itensOriginais, ...(precisaBuscarOs ? ossObras.data ?? [] : [])], tipoEnvio);
   };
 
   const handleSubmit = () => {
+    if (aguardandoOs || erroOs) return;
     if (!operadorId) {
       toast.error("Selecione um responsável");
       return;
@@ -213,7 +229,7 @@ export function EnviarOsObrasDialog({
             ) : (
               <ScrollArea className="max-h-[200px] border rounded-md p-3">
                 <div className="flex flex-wrap gap-2">
-                  {selectedItems.map((item, i) => (
+                  {(tipoEnvio === "os" ? items : selectedItems).map((item, i) => (
                     <Badge key={i} variant="secondary">
                       {item.numos ? `OS ${item.numos}` : ""}
                       {item.numobra && `${item.numos ? " | " : ""}Obra ${item.numobra}`}
@@ -275,6 +291,13 @@ export function EnviarOsObrasDialog({
           </TabsContent>
         </Tabs>
 
+        {aguardandoOs && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando todas as OSs das obras selecionadas...</p>}
+        {erroOs && <div role="alert" className="space-y-2 text-sm text-destructive">
+          <p>{mensagemErroSegura(ossObras.error, "Não foi possível carregar as OSs das obras selecionadas.")}</p>
+          <Button variant="outline" size="sm" onClick={() => ossObras.refetch()}>Tentar novamente</Button>
+        </div>}
+        {tipoEnvio === "os" && !aguardandoOs && !erroOs && items.length === 0 && itensOriginais.length > 0 && <p role="status" className="text-sm text-muted-foreground">Nenhuma OS encontrada para os itens selecionados.</p>}
+
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -319,8 +342,8 @@ export function EnviarOsObrasDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="os">Por OS ({totalOs})</SelectItem>
-                  <SelectItem value="obra">Por Obra ({totalObras})</SelectItem>
+                  <SelectItem value="os">{aguardandoOs ? "Por OS (carregando...)" : `Por OS (${tipoEnvio === "os" ? totalOs : itensPorTipo(itensOriginais, "os").length})`}</SelectItem>
+                  <SelectItem value="obra">Por Obra ({tipoEnvio === "obra" ? totalObras : itensPorTipo(itensOriginais, "obra").length})</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -384,7 +407,7 @@ export function EnviarOsObrasDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={handleSubmit} disabled={isCreating || items.length === 0}>
+          <Button onClick={handleSubmit} disabled={isCreating || aguardandoOs || erroOs || items.length === 0}>
             {isCreating ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
