@@ -21,13 +21,6 @@ test("Localidades lê as opções somente da função do banco", async () => {
   expect(r.regional.map((o) => o.label)).toEqual(["Não informado"]);
 });
 
-test("Histórico OS usa a própria função", async () => {
-  resposta = { data: { campo: ["status"], valor_new: ["A"] }, error: null };
-  await buscarValoresColunas({ tabela: "historico_os", chave: "id" }, ["campo", "valor_new"]);
-  expect(rpc.mock.calls).toEqual([["get_filtros_historico_os"]]);
-  expect(from).not.toHaveBeenCalled();
-});
-
 test("função com erro falha sem baixar a tabela", async () => {
   resposta = { data: null, error: { code: "PGRST202", message: "função não encontrada" } };
   await expect(buscarValoresColunas({ tabela: "localidade", chave: "id_loc" }, ["nome_lcd"])).rejects.toMatchObject({ code: "PGRST202" });
@@ -35,8 +28,8 @@ test("função com erro falha sem baixar a tabela", async () => {
 });
 
 test("coluna que a função não devolve falha sem baixar a tabela", async () => {
-  resposta = { data: { campo: ["status"] }, error: null };
-  await expect(buscarValoresColunas({ tabela: "historico_os", chave: "id" }, ["campo", "valor_new"])).rejects.toThrow("valor_new");
+  resposta = { data: { nome_lcd: ["Palmas"] }, error: null };
+  await expect(buscarValoresColunas({ tabela: "localidade", chave: "id_loc" }, ["nome_lcd", "regional"])).rejects.toThrow("regional");
   expect(from).not.toHaveBeenCalled();
 });
 

@@ -24,7 +24,6 @@ import GestaoDemandasPage from "./pages/GestaoDemandasPage";
 import MinhasDemandasPage from "./pages/MinhasDemandasPage";
 import AdminUsuariosPage from "./pages/AdminUsuariosPage";
 import ClientesPage from "./pages/ClientesPage";
-import ImportacaoPage from "./pages/ImportacaoPage";
 import AuditLogsPage from "./pages/AuditLogsPage";
 import PendingApprovalPage from "./pages/PendingApprovalPage";
 import UserApprovalPage from "./pages/UserApprovalPage";
@@ -32,7 +31,6 @@ import ObrasPage from "./pages/ObrasPage";
 import DashboardObras from "./pages/DashboardObras";
 import LocalidadesPage from "./pages/LocalidadesPage";
 import PrioritariosPage from "./pages/PrioritariosPage";
-import HistoricoOsPage from "./pages/HistoricoOsPage";
 // Consulta pages (read-only views from MainHub)
 import DespachoConsulta from "./pages/consulta/DespachoConsulta";
 import CadernoConsulta from "./pages/consulta/CadernoConsulta";
@@ -179,14 +177,6 @@ const App = () => (
                     </RoleProtectedRoute>
                   }
                 />
-                <Route
-                  path="historico-os"
-                  element={
-                    <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
-                      <HistoricoOsPage />
-                    </RoleProtectedRoute>
-                  }
-                />
                 <Route path="perfil" element={<ProfilePage />} />
                 <Route
                   path="gestao-demandas"
@@ -209,14 +199,6 @@ const App = () => (
                   element={
                     <RoleProtectedRoute allowedRoles={["admin"]}>
                       <AdminUsuariosPage />
-                    </RoleProtectedRoute>
-                  }
-                />
-                <Route
-                  path="importacao"
-                  element={
-                    <RoleProtectedRoute allowedRoles={["admin"]}>
-                      <ImportacaoPage />
                     </RoleProtectedRoute>
                   }
                 />
@@ -319,18 +301,6 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/consulta/historico-os"
-                element={
-                  <ProtectedRoute>
-                    <RoleProtectedRoute allowedRoles={["admin", "operador_chefe", "operador", "consultor"]}>
-                      <HistoricoOsPage standalone />
-                    </RoleProtectedRoute>
-                  </ProtectedRoute>
-                }
-              />
-
-
 
               <Route
                 path="/analise/:idOs"

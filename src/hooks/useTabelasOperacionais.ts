@@ -12,7 +12,7 @@ import { ordenarPorNomeCliente } from "@/lib/ordenacaoOsObra";
 import {
   lerRespostaPrioritarios, parametrosPrioritarios, type ConsultaPrioritarios, type PaginaPrioritarios,
 } from "@/lib/filtrosPrioritarios";
-import type { Obra, Localidade, Prioritario, historico_os } from "@/types/database";
+import type { Obra, Localidade, Prioritario } from "@/types/database";
 import type {
   ObraFormData,
   LocalidadeFormData,
@@ -488,32 +488,6 @@ export function useObrasIdsPorNumero(numobras: Array<string | number | null | un
     },
   });
 }
-
-// ---------- HISTORICO OS (read-only) ----------
-export function useHistoricoOs(params: ListParams = {}) {
-  const { page = 1, pageSize = 25, search = "", sortField = "created_at", sortDir = "desc", filters } = params;
-  return useQuery({
-    queryKey: ["historico-os", { page, pageSize, search, sortField, sortDir, filters }],
-    queryFn: async (): Promise<Paged<historico_os>> => {
-      let q = supabase.from("historico_os").select("*", { count: "exact" });
-      if (search.trim()) {
-        const s = search.trim();
-        const asNum = Number(s);
-        if (Number.isFinite(asNum)) {
-          q = q.or(`num_os.eq.${asNum},campo.ilike.%${s}%,valor_old.ilike.%${s}%,valor_new.ilike.%${s}%`);
-        } else {
-          q = q.or(`campo.ilike.%${s}%,valor_old.ilike.%${s}%,valor_new.ilike.%${s}%`);
-        }
-      }
-      q = applyFilters(q, filters);
-      q = q.order(sortField, { ascending: sortDir === "asc" }).range((page - 1) * pageSize, page * pageSize - 1);
-      const { data, error, count } = await q;
-      if (error) throw error;
-      return { rows: (data ?? []) as historico_os[], total: count ?? 0 };
-    },
-  });
-}
-
 // ---------- MUNICÍPIOS (localidade.nome_lcd) ----------
 export function useMunicipiosLocalidade() {
   return useQuery({

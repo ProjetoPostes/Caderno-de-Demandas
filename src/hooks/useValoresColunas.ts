@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { valoresUnicosColuna, FILTRO_NULO, type OpcaoColuna } from "@/lib/valoresColuna";
 
 export interface FonteFiltros {
-  tabela: "obra" | "prioritario" | "localidade" | "historico_os";
+  tabela: "obra" | "prioritario" | "localidade";
   chave: string;
   incluirVazios?: boolean;
 }
@@ -13,7 +13,6 @@ const RPC_FILTROS: Record<FonteFiltros["tabela"], string> = {
   obra: "get_filtros_obras",
   prioritario: "get_filtros_prioritarios",
   localidade: "get_filtros_localidades",
-  historico_os: "get_filtros_historico_os",
 };
 
 export async function buscarFiltrosRpc(nome: string): Promise<Record<string, string[]>> {

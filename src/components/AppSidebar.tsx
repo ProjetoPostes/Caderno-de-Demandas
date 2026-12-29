@@ -1,4 +1,4 @@
-import { LayoutDashboard, Send, BookOpen, BarChart3, Users, ClipboardList, User, Shield, Upload, Home, History, UserCheck, Star, Building2, MapPin, FileEdit, ClipboardCheck } from "lucide-react";
+import { LayoutDashboard, Send, BookOpen, BarChart3, Users, ClipboardList, User, Shield, Home, History, UserCheck, Star, Building2, MapPin, FileEdit, ClipboardCheck } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Sidebar,
@@ -116,18 +116,8 @@ export function AppSidebar() {
       badge: pendingCount > 0 ? pendingCount : undefined,
     },
     {
-      title: "Importação",
-      url: "/tratativas/importacao",
-      icon: Upload,
-    },
-    {
       title: "Logs de Auditoria",
       url: "/tratativas/audit-logs",
-      icon: History,
-    },
-    {
-      title: "Histórico OS",
-      url: "/tratativas/historico-os",
       icon: History,
     },
   ];
