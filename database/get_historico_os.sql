@@ -33,31 +33,39 @@ BEGIN
   SELECT
     al.id,
     al.action,
-    al.old_data,
-    al.new_data,
+    al.old_data - 'updated_by' AS old_data,
+    al.new_data - 'updated_by' AS new_data,
     al.created_at,
     COALESCE(p.full_name, p.username, 'Usuário do Sistema') AS usuario_nome
   FROM public.audit_logs al
   LEFT JOIN public.profiles p ON p.user_id = al.user_id
   WHERE (
-    al.table_name = 'caderno'
-    AND (
-      al.record_id = p_id_os
-      OR al.record_id IN (
-        SELECT c.num_os::text FROM public.caderno c WHERE c.id_os::text = p_id_os
+    (
+      al.table_name = 'caderno'
+      AND (
+        al.record_id = p_id_os
+        OR al.record_id IN (
+          SELECT c.num_os::text FROM public.caderno c WHERE c.id_os::text = p_id_os
+        )
+        OR al.new_data ->> 'id_os' = p_id_os
+        OR al.old_data ->> 'id_os' = p_id_os
       )
-      OR al.new_data ->> 'id_os' = p_id_os
-      OR al.old_data ->> 'id_os' = p_id_os
-    )
-  ) OR (
-    al.table_name = 'analise_os'
-    AND (
-      al.record_id IN (
-        SELECT a.id_analise::text FROM public.analise_os a WHERE a.id_os::text = p_id_os
+    ) OR (
+      al.table_name = 'analise_os'
+      AND (
+        al.record_id = p_id_os
+        OR al.record_id IN (
+          SELECT a.id_analise::text FROM public.analise_os a WHERE a.id_os::text = p_id_os
+        )
+        OR al.new_data ->> 'id_os' = p_id_os
+        OR al.old_data ->> 'id_os' = p_id_os
       )
-      OR al.new_data ->> 'id_os' = p_id_os
-      OR al.old_data ->> 'id_os' = p_id_os
     )
+  )
+  AND NOT (
+    al.action = 'UPDATE'
+    AND COALESCE(al.old_data - 'updated_by', '{}'::jsonb)
+      = COALESCE(al.new_data - 'updated_by', '{}'::jsonb)
   )
   ORDER BY al.created_at DESC
   LIMIT 50;
