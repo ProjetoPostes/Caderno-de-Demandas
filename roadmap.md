@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Logs de Auditoria mostram o número da obra e da OS, por uma função só para administradores; SQL testado em banco local.
+- [ ] Executar get_logs_auditoria.sql no banco externo; até lá a tela de Logs de Auditoria mostra erro. Depende do proprietário.
+
 - [x] Tranche na análise da OS liberada para operador chefe e operador; consultor só visualiza.
 - [x] Obras e Prioritários sem consulta alternativa: lista, cards, XLSX e opções de filtro só pelas funções, com erro visível.
 

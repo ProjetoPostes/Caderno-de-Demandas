@@ -10,28 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, Search, Eye, ChevronLeft, ChevronRight, X, History } from "lucide-react";
+import { Loader2, Search, Eye, ChevronLeft, ChevronRight, X, History, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-
-interface AuditLog {
-  id: string;
-  user_id: string;
-  action: string;
-  table_name: string;
-  record_id: string | null;
-  old_data: Record<string, unknown> | null;
-  new_data: Record<string, unknown> | null;
-  created_at: string;
-  ip_address: string | null;
-  user_agent: string | null;
-}
-
-interface Profile {
-  user_id: string;
-  full_name: string | null;
-  username: string | null;
-}
+import { lerLogsAuditoria, logCorrespondeBusca, rotuloRegistro, rotuloTabela, type LogAuditoria } from "@/lib/logsAuditoria";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -40,14 +22,6 @@ const actionLabels: Record<string, { label: string; variant: "default" | "second
   UPDATE: { label: "Atualização", variant: "secondary" },
   DELETE: { label: "Exclusão", variant: "destructive" },
   SOFT_DELETE: { label: "Exclusão Suave", variant: "destructive" },
-};
-
-const tableLabels: Record<string, string> = {
-  caderno: "Caderno",
-  despacho: "Despacho",
-  demandas: "Demandas",
-  profiles: "Perfis",
-  user_roles: "Papéis de Usuário",
 };
 
 // Lista de campos sensíveis que devem ser mascarados no cliente (redundância)
@@ -71,46 +45,19 @@ export default function AuditLogsPage() {
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [tableFilter, setTableFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [selectedLog, setSelectedLog] = useState<LogAuditoria | null>(null);
 
-  // Fetch audit logs
-  const { data: logs = [], isLoading: logsLoading } = useQuery({
+  // Uma única chamada: a função já devolve o registro identificado e o nome do usuário
+  const { data: logs = [], isLoading: logsLoading, error: logsError, refetch, isFetching } = useQuery({
     queryKey: ["audit-logs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("audit_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(1000);
-      
+      const { data, error } = await (supabase.rpc as any)("get_logs_auditoria");
       if (error) throw error;
-      return data as AuditLog[];
+      return lerLogsAuditoria(data);
     },
     enabled: isAdmin,
+    retry: false,
   });
-
-  // Fetch profiles for user names
-  const { data: profiles = [] } = useQuery({
-    queryKey: ["profiles-for-audit"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, full_name, username");
-      
-      if (error) throw error;
-      return data as Profile[];
-    },
-    enabled: isAdmin,
-  });
-
-  // Create a map of user_id to name
-  const userMap = useMemo(() => {
-    const map = new Map<string, string>();
-    profiles.forEach((p) => {
-      map.set(p.user_id, p.full_name || p.username || "Usuário desconhecido");
-    });
-    return map;
-  }, [profiles]);
 
   // Get unique tables from logs
   const uniqueTables = useMemo(() => {
@@ -121,19 +68,12 @@ export default function AuditLogsPage() {
   // Filter logs
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
-      const matchesSearch = 
-        search === "" ||
-        log.table_name.toLowerCase().includes(search.toLowerCase()) ||
-        log.action.toLowerCase().includes(search.toLowerCase()) ||
-        (log.record_id && log.record_id.toLowerCase().includes(search.toLowerCase())) ||
-        userMap.get(log.user_id)?.toLowerCase().includes(search.toLowerCase());
-      
+      const matchesSearch = logCorrespondeBusca(log, search, actionLabels[log.action]?.label);
       const matchesAction = actionFilter === "all" || log.action === actionFilter;
       const matchesTable = tableFilter === "all" || log.table_name === tableFilter;
-      
       return matchesSearch && matchesAction && matchesTable;
     });
-  }, [logs, search, actionFilter, tableFilter, userMap]);
+  }, [logs, search, actionFilter, tableFilter]);
 
   // Pagination
   const totalPages = Math.ceil(filteredLogs.length / ITEMS_PER_PAGE);
@@ -227,6 +167,22 @@ export default function AuditLogsPage() {
     );
   }
 
+  if (logsError) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+          <AlertTriangle className="h-8 w-8 text-destructive" />
+          <p className="font-medium">Não foi possível carregar os logs de auditoria.</p>
+          <p className="max-w-md text-sm text-muted-foreground">{(logsError as Error).message}</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            {isFetching && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Tentar novamente
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <Card>
@@ -241,7 +197,7 @@ export default function AuditLogsPage() {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por tabela, ação, usuário..."
+                placeholder="Buscar por obra, OS, tabela, ação, usuário..."
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -282,7 +238,7 @@ export default function AuditLogsPage() {
                 <SelectItem value="all">Todas as Tabelas</SelectItem>
                 {uniqueTables.map((table) => (
                   <SelectItem key={table} value={table}>
-                    {tableLabels[table] || table}
+                    {rotuloTabela(table)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -320,7 +276,7 @@ export default function AuditLogsPage() {
                         {formatDate(log.created_at)}
                       </TableCell>
                       <TableCell className="max-w-[150px] truncate">
-                        {userMap.get(log.user_id) || "Desconhecido"}
+                        {log.usuario_nome}
                       </TableCell>
                       <TableCell>
                         <Badge variant={actionLabels[log.action]?.variant || "outline"}>
@@ -328,10 +284,13 @@ export default function AuditLogsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {tableLabels[log.table_name] || log.table_name}
+                        {rotuloTabela(log.table_name)}
                       </TableCell>
-                      <TableCell className="font-mono text-xs max-w-[200px] truncate">
-                        {log.record_id || "-"}
+                      <TableCell
+                        className={log.registro_numero ? "max-w-[200px] truncate font-medium" : "font-mono text-xs max-w-[200px] truncate"}
+                        title={log.record_id ?? undefined}
+                      >
+                        {rotuloRegistro(log)}
                       </TableCell>
                       <TableCell>
                         <Dialog>
@@ -357,7 +316,7 @@ export default function AuditLogsPage() {
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Usuário:</span>
-                                    <p>{userMap.get(selectedLog.user_id) || "Desconhecido"}</p>
+                                    <p>{selectedLog.usuario_nome}</p>
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Ação:</span>
@@ -369,10 +328,16 @@ export default function AuditLogsPage() {
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Tabela:</span>
-                                    <p>{tableLabels[selectedLog.table_name] || selectedLog.table_name}</p>
+                                    <p>{rotuloTabela(selectedLog.table_name)}</p>
                                   </div>
+                                  {selectedLog.registro_numero && (
+                                    <div className="col-span-2">
+                                      <span className="text-muted-foreground">Registro:</span>
+                                      <p className="font-medium">{rotuloRegistro(selectedLog)}</p>
+                                    </div>
+                                  )}
                                   <div className="col-span-2">
-                                    <span className="text-muted-foreground">ID do Registro:</span>
+                                    <span className="text-muted-foreground">Código interno:</span>
                                     <p className="font-mono text-xs">{selectedLog.record_id || "-"}</p>
                                   </div>
                                   {selectedLog.ip_address && (
