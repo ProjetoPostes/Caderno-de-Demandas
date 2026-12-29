@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Nenhuma mensagem crua do banco aparece na tela: todos os avisos de erro passam por mensagemErroSegura (src/lib/mensagemErro.ts).
+
 - [x] Logs de Auditoria mostram o número da obra e da OS, por uma função só para administradores; SQL testado em banco local.
 - [ ] Executar get_logs_auditoria.sql no banco externo; até lá a tela de Logs de Auditoria mostra erro. Depende do proprietário.
 

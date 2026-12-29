@@ -1,4 +1,5 @@
 import type { Caderno } from "@/types/database";
+import { erroLocal } from "@/lib/mensagemErro";
 
 export interface AnaliseCadernoExportavel {
   numero_uc: string | null;
@@ -20,19 +21,19 @@ export async function lerExportacaoCaderno(
   for (let page = 1; ; page++) {
     const resposta = await lerPagina(page, tamanho) as { rows?: LinhaCadernoExportavel[]; total?: number } | null;
     if (!resposta || !Array.isArray(resposta.rows) || !Number.isSafeInteger(resposta.total) || resposta.total! < 0) {
-      throw new Error("Resposta inválida da função de exportação do Caderno.");
+      throw erroLocal("Resposta inválida da função de exportação do Caderno.");
     }
-    if (total !== undefined && total !== resposta.total) throw new Error("Os dados mudaram durante a exportação. Tente novamente.");
+    if (total !== undefined && total !== resposta.total) throw erroLocal("Os dados mudaram durante a exportação. Tente novamente.");
     total = resposta.total!;
     for (const linha of resposta.rows) {
       if (!linha || !camposAnalise.every((campo) => Object.prototype.hasOwnProperty.call(linha, campo))) {
-        throw new Error("Execute o SQL atualizado get_caderno_filtrado_filtros para exportar os dados da análise.");
+        throw erroLocal("Execute o SQL atualizado get_caderno_filtrado_filtros para exportar os dados da análise.");
       }
     }
-    if (resposta.rows.length > tamanho || linhas.length + resposta.rows.length > total) throw new Error("Paginação inválida na exportação do Caderno.");
+    if (resposta.rows.length > tamanho || linhas.length + resposta.rows.length > total) throw erroLocal("Paginação inválida na exportação do Caderno.");
     linhas.push(...resposta.rows);
     if (linhas.length === total) return linhas;
-    if (resposta.rows.length !== tamanho) throw new Error("A função retornou uma exportação incompleta. Tente novamente.");
+    if (resposta.rows.length !== tamanho) throw erroLocal("A função retornou uma exportação incompleta. Tente novamente.");
   }
 }
 

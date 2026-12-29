@@ -125,7 +125,7 @@ export default function Auth() {
       return error;
     }
     
-    return errorMessages[error] || error;
+    return errorMessages[error] || "Usuário ou senha incorretos. Verifique seus dados e tente novamente.";
   };
 
   const handleLogin = async (data: LoginFormData) => {
@@ -202,7 +202,7 @@ export default function Auth() {
       return error;
     }
     
-    return errorMessages[error] || error;
+    return errorMessages[error] || "Não foi possível criar a conta. Tente novamente.";
   };
 
   const handleSignup = async (data: SignupFormData) => {
@@ -238,7 +238,7 @@ export default function Auth() {
         setSignupCaptchaToken(null);
         signupCaptchaRef.current?.resetCaptcha();
         toast.error("Falha no cadastro", {
-          description: getSignupErrorMessage(error.message) || error.message,
+          description: getSignupErrorMessage(error.message),
         });
         return;
       }

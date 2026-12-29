@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { valoresUnicosColuna, FILTRO_NULO, type OpcaoColuna } from "@/lib/valoresColuna";
+import { erroLocal } from "@/lib/mensagemErro";
 
 export interface FonteFiltros {
   tabela: "obra" | "prioritario" | "localidade";
@@ -34,7 +35,7 @@ export async function buscarValoresColunas(fonte: FonteFiltros, colunas: string[
   }
   const restantes = colunas.filter(c => !resultado[c]);
   if (!restantes.length) return resultado;
-  throw new Error(`A função ${rpc} não devolveu as opções de: ${restantes.join(", ")}.`);
+  throw erroLocal(`A função ${rpc} não devolveu as opções de: ${restantes.join(", ")}.`);
 }
 
 export function useValoresColunas(fonte: FonteFiltros | undefined, campos: string[]) {

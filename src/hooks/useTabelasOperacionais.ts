@@ -9,6 +9,7 @@ import { listarObrasFiltradas } from "@/lib/obrasFiltradas";
 import type { FiltrosTabela } from "@/lib/filtrosMulti";
 import { aplicarFiltroColuna } from "@/lib/valoresColuna";
 import { ordenarPorNomeCliente } from "@/lib/ordenacaoOsObra";
+import { erroLocal, mensagemErroSegura } from "@/lib/mensagemErro";
 import {
   lerRespostaPrioritarios, parametrosPrioritarios, type ConsultaPrioritarios, type PaginaPrioritarios,
 } from "@/lib/filtrosPrioritarios";
@@ -71,7 +72,7 @@ export function useObraMutations() {
       return data;
     },
     onSuccess: () => { invalidate(); toast.success("Obra criada"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   const update = useMutation({
@@ -86,7 +87,7 @@ export function useObraMutations() {
       return data;
     },
     onSuccess: () => { invalidate(); toast.success("Obra atualizada"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   const remove = useMutation({
@@ -98,7 +99,7 @@ export function useObraMutations() {
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast.success("Obra excluída"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   return { create, update, remove };
@@ -138,7 +139,7 @@ export function useLocalidadeMutations() {
       return data;
     },
     onSuccess: () => { invalidate(); toast.success("Localidade criada"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   const update = useMutation({
@@ -151,7 +152,7 @@ export function useLocalidadeMutations() {
       return data;
     },
     onSuccess: () => { invalidate(); toast.success("Localidade atualizada"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   const remove = useMutation({
@@ -160,7 +161,7 @@ export function useLocalidadeMutations() {
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast.success("Localidade excluída"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   return { create, update, remove };
@@ -207,7 +208,7 @@ async function chamarPrioritariosFiltrados(consulta: ConsultaPrioritarios) {
   const { data, error } = await supabase.rpc("get_prioritarios_filtrados" as never, parametrosPrioritarios(consulta) as never);
   if (error) throw error;
   const resposta = lerRespostaPrioritarios<Prioritario>(data);
-  if (!resposta) throw new Error("Resposta inesperada de get_prioritarios_filtrados.");
+  if (!resposta) throw erroLocal("Resposta inesperada de get_prioritarios_filtrados.");
   return resposta;
 }
 
@@ -227,7 +228,7 @@ export async function buscarPrioritariosFiltrados(params: ListParams = {}): Prom
     const antes = registros.size;
     for (const registro of rows) registros.set(registro.id, registro);
     if (registros.size >= total) break;
-    if (registros.size === antes) throw new Error("Não foi possível carregar todos os prioritários do filtro.");
+    if (registros.size === antes) throw erroLocal("Não foi possível carregar todos os prioritários do filtro.");
   }
   return [...registros.values()];
 }
@@ -261,7 +262,7 @@ export function usePrioritarioMutations() {
       return data;
     },
     onSuccess: () => { invalidate(); toast.success("Prioritário criado"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   const update = useMutation({
@@ -279,7 +280,7 @@ export function usePrioritarioMutations() {
       return data;
     },
     onSuccess: () => { invalidate(); toast.success("Prioritário atualizado"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   const remove = useMutation({
@@ -288,7 +289,7 @@ export function usePrioritarioMutations() {
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast.success("Prioritário excluído"); },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(mensagemErroSegura(e)),
   });
 
   return { create, update, remove };

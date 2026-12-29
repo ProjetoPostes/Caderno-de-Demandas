@@ -38,6 +38,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { exportToExcel } from "@/lib/excelUtils";
 import { carregarExportacaoCaderno } from "@/hooks/cadernoExportacao";
 import { colunasAnaliseCaderno } from "@/lib/cadernoExportacao";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 import { toast } from "sonner";
 import { DemandaDetailDialog } from "@/components/DemandaDetailDialog";
 import { MultiSelectFilter } from "@/components/tables/MultiSelectFilter";
@@ -266,7 +267,7 @@ export default function Caderno() {
     try {
       todas = await carregarExportacaoCaderno(filtros);
     } catch (err) {
-      toast.error(`Erro ao exportar: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(mensagemErroSegura(err, "Não foi possível exportar o Caderno."));
       return;
     }
     const exportData = todas.map((item) => ({
@@ -284,7 +285,7 @@ export default function Caderno() {
     }));
     exportToExcel(exportData, "Caderno", `caderno_${new Date().toISOString().split("T")[0]}.xlsx`)
       .then(() => toast.success("Dados exportados com sucesso!"))
-      .catch((err) => toast.error(`Erro ao exportar: ${err.message}`));
+      .catch((err) => toast.error(mensagemErroSegura(err, "Não foi possível gerar a planilha.")));
   };
 
   const handleSelectItem = (item: CadernoType, checked: boolean) => {
@@ -334,7 +335,7 @@ export default function Caderno() {
         <CardContent>
             {pagina.data?.controleOsDisponivel === false && <p className="mb-3 text-sm text-muted-foreground">O filtro Controle OS ficará disponível após executar a atualização SQL get_caderno_filtrado_filtros. Os demais filtros continuam disponíveis.</p>}
             {pagina.data?.localidadeDisponivel === false && <p className="mb-3 text-sm text-muted-foreground">O filtro Localidade ficará disponível após executar a atualização SQL get_caderno_filtrado_localidade. Os demais filtros continuam disponíveis.</p>}
-            {pagina.isError && <p role="alert" className="mb-3 text-sm text-destructive">{pagina.error instanceof Error ? pagina.error.message : "Não foi possível consultar o Caderno."}</p>}
+            {pagina.isError && <p role="alert" className="mb-3 text-sm text-destructive">{mensagemErroSegura(pagina.error, "Não foi possível consultar o Caderno.")}</p>}
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

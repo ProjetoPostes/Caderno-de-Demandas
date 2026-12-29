@@ -3,27 +3,32 @@
  * Evita exposição de detalhes técnicos que poderiam ajudar atacantes
  */
 
-interface DetailedError {
+export interface DetailedError {
   userMessage: string;
   technicalDetails?: string;
   code?: string;
 }
 
-export function mapDatabaseError(error: unknown, includeDetails = false): string {
+/**
+ * Classifica um erro do banco em uma mensagem segura para o usuário.
+ * A mensagem crua do banco nunca é devolvida: ela pode revelar nomes de
+ * funções, tabelas, colunas e o estado do schema.
+ */
+export function classificarErroBanco(error: unknown): DetailedError {
   const errorObj = error as { message?: string; code?: string; details?: string; hint?: string };
   const message = errorObj?.message?.toLowerCase() || '';
   const code = errorObj?.code || '';
-  
+
   let result: DetailedError = {
     userMessage: 'Erro ao processar solicitação. Tente novamente.',
   };
-  
+
   // Erros de RLS (Row Level Security)
   if (message.includes('row-level security') || message.includes('rls') || code === '42501') {
     result = {
       userMessage: 'Você não tem permissão para realizar esta operação.',
       code: 'RLS_VIOLATION',
-      technicalDetails: includeDetails ? `Política RLS bloqueou a operação. Verifique as permissões do usuário.` : undefined,
+      technicalDetails: 'Política RLS bloqueou a operação. Verifique as permissões do usuário.',
     };
   }
   // Erros de permissão
@@ -31,7 +36,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Acesso negado. Verifique suas permissões.',
       code: 'PERMISSION_DENIED',
-      technicalDetails: includeDetails ? `Permissão negada: ${errorObj?.hint || 'sem detalhes'}` : undefined,
+      technicalDetails: 'Permissão negada para este usuário.',
     };
   }
   // Erros de duplicação
@@ -39,7 +44,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Este registro já existe no sistema.',
       code: 'DUPLICATE_KEY',
-      technicalDetails: includeDetails ? `Violação de chave única: ${errorObj?.details || 'campo duplicado'}` : undefined,
+      technicalDetails: 'Violação de chave única.',
     };
   }
   // Erros de chave estrangeira
@@ -47,7 +52,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Não é possível completar. Existem registros relacionados.',
       code: 'FOREIGN_KEY_VIOLATION',
-      technicalDetails: includeDetails ? `Referência inválida: ${errorObj?.details || 'registro relacionado não encontrado'}` : undefined,
+      technicalDetails: 'Referência inválida.',
     };
   }
   // Erros de constraint
@@ -55,7 +60,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Dados inválidos. Verifique os valores informados.',
       code: 'CHECK_VIOLATION',
-      technicalDetails: includeDetails ? `Constraint violada: ${errorObj?.details || 'valor fora do permitido'}` : undefined,
+      technicalDetails: 'Constraint violada.',
     };
   }
   // Erros de not null
@@ -63,7 +68,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Campos obrigatórios não preenchidos.',
       code: 'NOT_NULL_VIOLATION',
-      technicalDetails: includeDetails ? `Campo obrigatório: ${errorObj?.details || 'valor nulo não permitido'}` : undefined,
+      technicalDetails: 'Campo obrigatório vazio.',
     };
   }
   // Erros de tipo de dados
@@ -71,7 +76,20 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Formato de dados inválido. Verifique os campos preenchidos.',
       code: 'INVALID_INPUT',
-      technicalDetails: includeDetails ? `Tipo inválido: ${errorObj?.details || 'formato incorreto'}` : undefined,
+      technicalDetails: 'Tipo de dado inválido.',
+    };
+  }
+  // Função ausente no banco: nunca expor o nome da função nem o schema cache
+  else if (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    message.includes('could not find the function') ||
+    message.includes('is not present in the schema cache') ||
+    message.includes('schema cache')
+  ) {
+    result = {
+      userMessage: 'Esta opção ainda não está disponível no sistema. Avise o administrador.',
+      code: 'FUNCTION_MISSING',
     };
   }
   // Erros de conexão
@@ -79,7 +97,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Erro de conexão. Verifique sua internet e tente novamente.',
       code: 'NETWORK_ERROR',
-      technicalDetails: includeDetails ? 'Falha na conexão com o servidor.' : undefined,
+      technicalDetails: 'Falha na conexão com o servidor.',
     };
   }
   // Erros de timeout
@@ -87,7 +105,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Operação demorou muito. Tente novamente.',
       code: 'TIMEOUT',
-      technicalDetails: includeDetails ? 'A consulta excedeu o tempo limite.' : undefined,
+      technicalDetails: 'A consulta excedeu o tempo limite.',
     };
   }
   // Erros de autenticação
@@ -95,7 +113,7 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Sessão expirada. Faça login novamente.',
       code: 'AUTH_ERROR',
-      technicalDetails: includeDetails ? 'Token de autenticação inválido ou expirado.' : undefined,
+      technicalDetails: 'Token de autenticação inválido ou expirado.',
     };
   }
   // Erros de limite de taxa
@@ -103,19 +121,28 @@ export function mapDatabaseError(error: unknown, includeDetails = false): string
     result = {
       userMessage: 'Muitas requisições. Aguarde um momento e tente novamente.',
       code: 'RATE_LIMIT',
-      technicalDetails: includeDetails ? 'Limite de requisições excedido.' : undefined,
+      technicalDetails: 'Limite de requisições excedido.',
     };
   }
   // Erro genérico
   else {
     console.error('Database error:', error);
   }
-  
+
+  return result;
+}
+
+/**
+ * Retorna apenas a mensagem segura, sem nenhum detalhe técnico do banco.
+ */
+export function mapDatabaseError(error: unknown, includeDetails = false): string {
+  const result = classificarErroBanco(error);
+
   // Retorna mensagem simples ou com detalhes técnicos
   if (includeDetails && result.technicalDetails) {
     return `${result.userMessage} [${result.code}] ${result.technicalDetails}`;
   }
-  
+
   return result.userMessage;
 }
 

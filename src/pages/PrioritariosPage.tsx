@@ -21,6 +21,7 @@ import { criarCorTranche, corAlocacao, corCoordenadaValidada, corDecisao, canoni
 import { usePrioritarios, useTranchesPrioritario, usePrioritarioOsList, useMunicipiosLocalidade, buscarPrioritariosFiltrados } from "@/hooks/useTabelasOperacionais";
 import { classeStatusValidacao, rotuloStatusValidacao, varianteStatusValidacao } from "@/lib/statusValidacao";
 import { prioritarioParaPlanilha } from "@/lib/prioritariosExportacao";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
@@ -231,7 +232,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
       alterarCampo("municipio_coord", nome);
       toast.success(`Município identificado: ${nome}`);
     } catch (e) {
-      toast.error(`Erro ao consultar município: ${e instanceof Error ? e.message : "erro desconhecido"}`);
+      toast.error(mensagemErroSegura(e, "Não foi possível consultar o município."));
     } finally {
       setConsultandoMunicipio(false);
     }
@@ -249,7 +250,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
     setSalvando(true);
     const { error } = await (supabase.from("prioritario") as any).update(payload).eq("id", selected.id);
     setSalvando(false);
-    if (error) { toast.error(`Erro ao salvar: ${error.message}`); return false; }
+    if (error) { toast.error(mensagemErroSegura(error, "Não foi possível salvar as alterações.")); return false; }
     toast.success("Alterações salvas");
     const salvo = { ...selected, ...payload } as PrioritarioRowExt;
     setSelected(salvo);
@@ -264,7 +265,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
     setAtribuindo(true);
     const { error } = await (supabase.from("prioritario") as any).update({ "Responsável": responsavelLote }).in("id", Array.from(marcados));
     setAtribuindo(false);
-    if (error) { toast.error(`Erro ao atribuir: ${error.message}`); return; }
+    if (error) { toast.error(mensagemErroSegura(error, "Não foi possível atribuir o responsável.")); return; }
     toast.success(`Responsável atribuído a ${marcados.size} cliente(s)`);
     setMarcados(new Set());
     qc.invalidateQueries({ queryKey: ["prioritarios"] });
@@ -284,7 +285,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
       await exportToExcel(dados, "Prioritários", `prioritarios_${dataArquivo}.xlsx`);
       toast.success(`${registros.length.toLocaleString("pt-BR")} prioritário(s) exportado(s) com sucesso.`);
     } catch (error) {
-      toast.error(`Erro ao exportar: ${error instanceof Error ? error.message : "erro desconhecido"}`);
+      toast.error(mensagemErroSegura(error, "Não foi possível exportar os prioritários."));
     } finally {
       setExportando(false);
     }
@@ -300,7 +301,7 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
         <Kpi icon={<AlertTriangle className="h-4 w-4" />} label="Com impedimento" value={kpis?.impedimento} tone="bg-destructive/10 text-destructive" />
       </div>
       {erroLista && <div role="alert" className="mb-4 flex items-center gap-2 text-sm text-destructive">
-        Não foi possível carregar os prioritários{erroDaLista?.message ? `: ${erroDaLista.message}` : "."}
+        {mensagemErroSegura(erroDaLista, "Não foi possível carregar os prioritários.")}
         <Button variant="outline" size="sm" onClick={() => recarregarLista()}>Tentar novamente</Button>
       </div>}
 

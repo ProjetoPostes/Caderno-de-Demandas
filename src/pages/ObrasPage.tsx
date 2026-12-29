@@ -15,6 +15,7 @@ import type { ValorFiltro } from "@/lib/filtrosMulti";
 import { listarTodasObrasFiltradas } from "@/lib/obrasFiltradas";
 import { obraParaPlanilha, type ObraExportavel } from "@/lib/obrasExportacao";
 import { rotuloRegulada } from "@/lib/obrasRegulada";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 import type { Obra } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -74,7 +75,7 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
       await exportToExcel(obras.map(obraParaPlanilha), "Obras", `obras_${dataArquivo}.xlsx`);
       toast.success(`${obras.length.toLocaleString("pt-BR")} obra(s) exportada(s) com sucesso.`);
     } catch (error) {
-      toast.error(`Erro ao exportar: ${error instanceof Error ? error.message : "erro desconhecido"}`);
+      toast.error(mensagemErroSegura(error, "Não foi possível exportar as obras."));
     } finally {
       setExportando(false);
     }
@@ -133,7 +134,7 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
               <Button variant="outline" size="sm" onClick={() => resumo.refetch()}>Tentar novamente</Button>
             </div>}
             {erroObras && !atualizando && <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
-              {erroDeObras?.message ?? "Não foi possível listar as obras."}
+              {mensagemErroSegura(erroDeObras, "Não foi possível listar as obras.")}
               <Button variant="outline" size="sm" onClick={() => recarregarObras()}>Tentar novamente</Button>
             </div>}
           </div>

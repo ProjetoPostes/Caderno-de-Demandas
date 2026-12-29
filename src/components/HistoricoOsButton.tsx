@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { camposAlterados } from "@/lib/historicoAlteracoes";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 interface Registro {
   id: string;
@@ -43,7 +44,7 @@ export function HistoricoOsButton({ idOs, numOs }: { idOs: string; numOs: number
         <SheetHeader><SheetTitle>Últimas alterações da OS {numOs}</SheetTitle></SheetHeader>
         <div className="mt-4 space-y-3 text-sm">
           {isLoading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>}
-          {isError && <p className="text-destructive">Não foi possível carregar o histórico: {(error as { message?: string })?.message}</p>}
+          {isError && <p className="text-destructive">{mensagemErroSegura(error, "Não foi possível carregar o histórico.")}</p>}
           {!isLoading && !isError && data.length === 0 && <p className="text-muted-foreground">Nenhuma alteração registrada.</p>}
           {data.map((r) => {
             const campos = camposAlterados(r.old_data, r.new_data);

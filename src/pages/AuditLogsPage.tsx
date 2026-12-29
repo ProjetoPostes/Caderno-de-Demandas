@@ -14,6 +14,7 @@ import { Loader2, Search, Eye, ChevronLeft, ChevronRight, X, History, AlertTrian
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { lerLogsAuditoria, logCorrespondeBusca, rotuloRegistro, rotuloTabela, type LogAuditoria } from "@/lib/logsAuditoria";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -173,7 +174,7 @@ export default function AuditLogsPage() {
         <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
           <AlertTriangle className="h-8 w-8 text-destructive" />
           <p className="font-medium">Não foi possível carregar os logs de auditoria.</p>
-          <p className="max-w-md text-sm text-muted-foreground">{(logsError as Error).message}</p>
+          <p className="max-w-md text-sm text-muted-foreground">{mensagemErroSegura(logsError, "Tente novamente em alguns minutos.")}</p>
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             {isFetching && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Tentar novamente

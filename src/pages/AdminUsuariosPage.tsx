@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Shield, UserPlus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AppRole } from "@/types/database";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 
 interface UserWithRole {
@@ -81,7 +82,7 @@ export default function AdminUsuariosPage() {
       setSelectedRole("");
     },
     onError: (error) => {
-      toast.error("Erro ao adicionar permissão: " + error.message);
+      toast.error(mensagemErroSegura(error, "Não foi possível adicionar a permissão."));
     },
   });
 
@@ -99,7 +100,7 @@ export default function AdminUsuariosPage() {
       toast.success("Permissão removida!");
     },
     onError: (error) => {
-      toast.error("Erro ao remover permissão: " + error.message);
+      toast.error(mensagemErroSegura(error, "Não foi possível remover a permissão."));
     },
   });
 

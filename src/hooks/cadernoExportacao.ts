@@ -9,7 +9,7 @@ export function carregarExportacaoCaderno(filtros: FiltrosCaderno) {
       "get_caderno_filtrado_filtros" as never,
       parametrosCaderno(filtros, page, pageSize) as never,
     );
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     return data;
   });
 }

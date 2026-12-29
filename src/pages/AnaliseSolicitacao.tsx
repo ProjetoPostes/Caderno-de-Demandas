@@ -39,6 +39,7 @@ import { rotaObra } from "@/lib/rotas";
 import { fmtCoord } from "@/lib/coords";
 import { MapaPreviaCoordenada } from "@/components/MapaPreviaCoordenada";
 import { converterCoordenadas, distanciaMetros, distanciaUcUtm, entradaLocalizacao, localizarCoordenadas, validarTipoCoordenada } from "@/lib/analiseCoordenadas";
+import { erroLocal, mensagemErroSegura } from "@/lib/mensagemErro";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
@@ -451,7 +452,7 @@ useEffect(() => {
       set("nome_municipio_validado", nome);
       toast.success(`Município identificado: ${nome}`);
     } catch (e) {
-      toast.error(`Erro ao consultar município: ${e instanceof Error ? e.message : "erro desconhecido"}`);
+      toast.error(mensagemErroSegura(e, "Não foi possível consultar o município."));
     } finally {
       setConsultandoMunicipio(false);
     }
@@ -658,7 +659,7 @@ useEffect(() => {
       
         if (errTranche) throw errTranche;
         // Alteração barrada pelas permissões do banco não devolve erro, só nenhuma linha.
-        if (!osAlteradas?.length) throw new Error("A análise foi salva, mas a tranche não foi alterada: seu perfil não tem permissão para alterar esta OS no banco.");
+        if (!osAlteradas?.length) throw erroLocal("A análise foi salva, mas a tranche não foi alterada: seu perfil não tem permissão para alterar esta OS no banco.");
       
         setTrancheEdit(undefined);
       
@@ -672,7 +673,7 @@ useEffect(() => {
       await Promise.all([analise.refetch(), criteriosAnalise.refetch()]);
       toast.success(concluir ? "Análise concluída com sucesso!" : "Rascunho salvo com sucesso!");
     } catch (err) {
-      const mensagem = err instanceof Error ? err.message : "Erro ao salvar a análise";
+      const mensagem = mensagemErroSegura(err, "Não foi possível salvar a análise.");
       console.error("salvar_analise_os falhou:", err);
       toast.error(mensagem);
     }
@@ -714,7 +715,7 @@ useEffect(() => {
       <div className="container mx-auto max-w-3xl p-6 space-y-4">
         <h1 className="text-xl font-semibold">Análise da Solicitação</h1>
         <p className="text-sm text-muted-foreground">
-          Não foi possível carregar a OS: {os.error instanceof Error ? os.error.message : "registro não encontrado"}
+          {mensagemErroSegura(os.error, "Não foi possível carregar a OS.")}
         </p>
         <Button variant="outline" onClick={() => navigate(-1)}>
           <ArrowLeft className="mr-2 h-4 w-4" />Voltar

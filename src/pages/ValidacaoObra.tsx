@@ -18,6 +18,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { analisesComUcNoTxt, baixarTxtUcs, conferirTxtUcs, RESULTADO_ENBPAR, ucsDoTxt } from "@/lib/validacaoEnbparTxt";
 import { dadosValidacaoObra, quantidadeValidaObra } from "@/lib/validacaoObra";
 import { decidirVinculoOds, type RegistroOds } from "@/lib/vinculoOds";
+import { erroLocal, mensagemErroSegura } from "@/lib/mensagemErro";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { HistoricoObraButton } from "@/components/HistoricoObraButton";
@@ -134,7 +135,7 @@ export default function ValidacaoObra() {
       baixarTxtUcs(salvo, obra?.num_obra ?? String(idObra));
       toast.success("TXT salvo e baixado. Check TXT da obra e das OSs correspondentes marcados como Sim.");
     } catch (e) {
-      setErroGeracao((e as { message?: string }).message ?? "Não foi possível gerar o TXT.");
+      setErroGeracao(mensagemErroSegura(e, "Não foi possível gerar o TXT."));
       setConfirmarGeracao(false);
     }
   };
@@ -147,7 +148,7 @@ export default function ValidacaoObra() {
     if (!arquivo || !idObra || conferindoTxt) return;
     setConferindoTxt(true);
     try {
-      if (!/\.txt$/i.test(arquivo.name)) throw new Error("Selecione um arquivo .txt.");
+      if (!/\.txt$/i.test(arquivo.name)) throw erroLocal("Selecione um arquivo .txt.");
       const conteudo = await arquivo.text();
       const resultado = conferirTxtUcs(conteudo, await buscarUcsDaObra(idObra));
       setMensagemTxt(resultado.mensagem);
@@ -157,7 +158,7 @@ export default function ValidacaoObra() {
       toast.success("TXT conferido. Clique em Salvar para gravar na obra.");
     } catch (e) {
       setErroTxt(true);
-      setMensagemTxt(`Não foi possível importar: ${(e as Error).message}`);
+      setMensagemTxt(mensagemErroSegura(e, "Não foi possível importar o arquivo."));
     } finally {
       setConferindoTxt(false);
       if (arquivoTxt.current) arquivoTxt.current.value = "";
@@ -205,7 +206,7 @@ export default function ValidacaoObra() {
     } catch (e) {
       console.error(e);
       if ((e as { code?: string }).code === "23505") { setErroOds("Esta obra já tem outra ODS vigente vinculada. Desvincule a atual antes de vincular uma nova."); return; }
-      setErroOds(`Não foi possível vincular: ${(e as { message?: string }).message ?? "erro desconhecido"}`);
+      setErroOds(mensagemErroSegura(e, "Não foi possível vincular a ODS."));
     } finally {
       setVinculandoOds(false);
     }
@@ -245,7 +246,7 @@ export default function ValidacaoObra() {
       } else toast.success("Validação da obra salva");
     } catch (e) {
       console.error(e);
-      toast.error(`Erro ao salvar: ${(e as { message?: string }).message ?? "desconhecido"}`);
+      toast.error(mensagemErroSegura(e, "Não foi possível salvar a validação da obra."));
     } finally {
       setConferindoTxt(false);
     }
@@ -308,7 +309,7 @@ export default function ValidacaoObra() {
       limparItem();
     } catch (e) {
       console.error(e);
-      toast.error(`Erro ao salvar item: ${(e as { message?: string }).message ?? ""}`);
+      toast.error(mensagemErroSegura(e, "Não foi possível salvar o item."));
     }
   };
   const editar = (id: string) => {
@@ -323,7 +324,7 @@ export default function ValidacaoObra() {
   const excluir = async (id: string) => {
     if (!confirm("Excluir este item?")) return;
     try { await excluirItem.mutateAsync(id); toast.success("Item excluído"); if (editandoId === id) limparItem(); }
-    catch (e) { console.error(e); toast.error(`Erro ao excluir: ${(e as { message?: string }).message ?? ""}`); }
+    catch (e) { console.error(e); toast.error(mensagemErroSegura(e, "Não foi possível excluir o item.")); }
   };
 
   if (isLoading) return <div className="flex h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;

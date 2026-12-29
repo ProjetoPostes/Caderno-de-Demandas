@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardQuantitativos } from "@/hooks/useDashboardQuantitativos";
 import { useTranchesCaderno } from "@/hooks/useTabelasOperacionais";
 import { resumoDashboard, type QuantitativoDashboard } from "@/lib/dashboardObras";
+import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 const fmtNum = (n: number, d = 2) => n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPct = (r: number) => `${fmtNum(r * 100)}%`;
@@ -114,7 +115,7 @@ export default function DashboardObras() {
 
       {error && (
         <Card className="border-destructive"><CardContent className="p-4 text-sm text-destructive">
-          Erro ao carregar: {(error as Error).message}
+          {mensagemErroSegura(error, "Não foi possível carregar os dados do painel.")}
         </CardContent></Card>
       )}
 

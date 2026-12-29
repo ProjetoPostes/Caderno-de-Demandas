@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { analisesComUcNoTxt, conferirSelecaoTxt } from "@/lib/validacaoEnbparTxt";
 import { buscarTodos } from "@/lib/buscarTodos";
+import { erroLocal } from "@/lib/mensagemErro";
 
 const funcaoAusente = (e: { code?: string }) => e.code === "PGRST202" || e.code === "42883";
 
@@ -10,7 +11,7 @@ export async function salvarTxtUcsObra(idObra: number, conteudo: string): Promis
   const { data, error } = await (supabase.rpc as any)("salvar_txt_ucs_obra", { p_id_obra: idObra, p_txt: conteudo });
   if (error) { if (funcaoAusente(error)) return null; throw error; }
   const r = data as { txt_ucs: string; os_marcadas: number };
-  if (r?.txt_ucs !== conteudo) throw new Error("Não foi possível confirmar o conteúdo do TXT salvo.");
+  if (r?.txt_ucs !== conteudo) throw erroLocal("Não foi possível confirmar o conteúdo do TXT salvo.");
   return { txt: r.txt_ucs, marcadas: r.os_marcadas };
 }
 
@@ -185,11 +186,11 @@ export function useGerarTxtObra(idObra: number) {
         .select("txt_ucs").single();
       if (error) throw error;
       const salvo = (data as unknown as { txt_ucs: string }).txt_ucs;
-      if (salvo !== conteudo) throw new Error("Não foi possível confirmar o conteúdo do TXT salvo.");
+      if (salvo !== conteudo) throw erroLocal("Não foi possível confirmar o conteúdo do TXT salvo.");
       try {
         await marcarTxtGeradoOs(analisesComUcNoTxt(salvo, atuais));
       } catch {
-        throw new Error("O TXT foi salvo na obra, mas não foi possível marcar as OSs. Confirme novamente para concluir.");
+        throw erroLocal("O TXT foi salvo na obra, mas não foi possível marcar as OSs. Confirme novamente para concluir.");
       }
       return salvo;
     },
@@ -220,6 +221,6 @@ export async function marcarTxtGeradoOs(idsAnalise: (number | string)[]) {
     const { data, error } = await supabase.from("analise_os").update({ txt_gerado: "Sim" } as never)
       .in("id_analise", lote as never).eq("analise_atual", true).is("deleted_at", null).select("id_analise");
     if (error) throw error;
-    if (data?.length !== lote.length) throw new Error("Não foi possível confirmar a marcação de todas as OSs do TXT.");
+    if (data?.length !== lote.length) throw erroLocal("Não foi possível confirmar a marcação de todas as OSs do TXT.");
   }
 }

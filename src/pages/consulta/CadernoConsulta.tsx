@@ -30,6 +30,7 @@ import { UserMenu } from "@/components/UserMenu";
 import { exportToExcel } from "@/lib/excelUtils";
 import { carregarExportacaoCaderno } from "@/hooks/cadernoExportacao";
 import { colunasAnaliseCaderno } from "@/lib/cadernoExportacao";
+import { erroLocal, mensagemErroSegura } from "@/lib/mensagemErro";
 import { toast } from "sonner";
 import { maskCpf } from "@/lib/cpfMask";
 import { CopyableInput } from "@/components/CopyableInput";
@@ -120,7 +121,7 @@ export default function CadernoConsulta() {
   const handleExport = async () => {
     let todas: Awaited<ReturnType<typeof carregarExportacaoCaderno>>;
     try {
-      if (!filteredData.length) throw new Error("Nenhum dado para exportar");
+      if (!filteredData.length) throw erroLocal("Nenhum dado para exportar");
       const opcao = (valor: string) => valor === "all" ? [] : [valor];
       const selecionados = new Set(filteredData.map((item) => item.id));
       // Mantém a seleção desta tela, inclusive busca e prioridade, sem reler analise_os.
@@ -129,9 +130,9 @@ export default function CadernoConsulta() {
         tranche: opcao(filterTranche), tipoCarta: opcao(filterTipoCarta),
         localidade: [], controleOs: [], pendencias: [],
       })).filter((item) => selecionados.has(item.id));
-      if (todas.length !== selecionados.size) throw new Error("Os dados mudaram. Atualize a tela e tente exportar novamente.");
+      if (todas.length !== selecionados.size) throw erroLocal("Os dados mudaram. Atualize a tela e tente exportar novamente.");
     } catch (err) {
-      toast.error(`Erro ao exportar: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(mensagemErroSegura(err, "Não foi possível exportar o Caderno."));
       return;
     }
     const exportData = todas.map((item) => ({
@@ -151,7 +152,7 @@ export default function CadernoConsulta() {
     }));
     exportToExcel(exportData, "Caderno", `caderno_consulta_${new Date().toISOString().split("T")[0]}.xlsx`)
       .then(() => toast.success("Dados exportados com sucesso!"))
-      .catch((err) => toast.error(`Erro ao exportar: ${err.message}`));
+      .catch((err) => toast.error(mensagemErroSegura(err, "Não foi possível gerar a planilha.")));
   };
 
   const statuses = [...new Set(data.map((d) => d.status).filter(Boolean))];

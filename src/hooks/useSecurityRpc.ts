@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { mapDatabaseError } from "@/lib/errorHandler";
 
 interface SoftDeleteResult {
   success: boolean;
@@ -25,13 +26,13 @@ export async function softDelete(
     p_table_name: tableName,
     p_record_id: recordId,
   });
-  if (error) return { success: false, error: error.message };
+  if (error) return { success: false, error: mapDatabaseError(error) };
   return data as unknown as SoftDeleteResult;
 }
 
 export async function checkSecurityHealth(): Promise<SecurityHealthResult> {
   const { data, error } = await supabase.rpc("check_security_health");
-  if (error) return { allowed: false, error: error.message };
+  if (error) return { allowed: false, error: mapDatabaseError(error) };
   return data as unknown as SecurityHealthResult;
 }
 
