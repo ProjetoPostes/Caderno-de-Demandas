@@ -1,4 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useProfile } from "@/hooks/useProfile";
+import { useAvatarUrl } from "@/hooks/useAvatarUrl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,12 +10,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LogOut, User } from "lucide-react";
 import { toast } from "sonner";
 
 export function UserMenu() {
   const { user, signOut } = useAuth();
+  const { profile } = useProfile();
+  const avatarUrl = useAvatarUrl(profile?.avatar_url);
 
   const handleSignOut = async () => {
     try {
@@ -25,7 +29,7 @@ export function UserMenu() {
   };
 
   const userEmail = user?.email || "";
-  const userName = user?.user_metadata?.full_name || userEmail.split("@")[0];
+  const userName = profile?.full_name || user?.user_metadata?.full_name || userEmail.split("@")[0];
   const initials = userName
     .split(" ")
     .map((n: string) => n[0])
@@ -38,6 +42,7 @@ export function UserMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
+            <AvatarImage src={avatarUrl} alt={userName} className="object-cover" />
             <AvatarFallback className="bg-primary text-primary-foreground">
               {initials}
             </AvatarFallback>

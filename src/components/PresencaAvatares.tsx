@@ -1,14 +1,17 @@
 import { Pencil } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePresenca } from "@/hooks/usePresenca";
+import { useAvatarUrls } from "@/hooks/useAvatarUrl";
 import { cn } from "@/lib/utils";
 
 const iniciais = (n: string) => n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
 
 export function PresencaAvatares({ canal, editando, className }: { canal: string | null; editando: boolean; className?: string }) {
   const outros = usePresenca(canal, editando);
-  if (!outros.length) return null;
   const visiveis = outros.slice(0, 4);
+  const avatarUrls = useAvatarUrls(visiveis.map((o) => o.avatarUrl));
+  if (!outros.length) return null;
   const editores = outros.filter((o) => o.editando);
   return (
     <TooltipProvider delayDuration={150}>
@@ -17,8 +20,13 @@ export function PresencaAvatares({ canal, editando, className }: { canal: string
           {visiveis.map((o) => (
             <Tooltip key={o.userId}>
               <TooltipTrigger asChild>
-                <div className="relative flex h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-secondary text-[10px] font-semibold text-secondary-foreground">
-                  {iniciais(o.nome)}
+                <div className="relative h-7 w-7">
+                  <Avatar className="h-7 w-7 border-2 border-background">
+                    <AvatarImage src={o.avatarUrl ? avatarUrls[o.avatarUrl] : undefined} alt={o.nome} className="object-cover" />
+                    <AvatarFallback className="bg-secondary text-[10px] font-semibold text-secondary-foreground">
+                      {iniciais(o.nome)}
+                    </AvatarFallback>
+                  </Avatar>
                   <span className={cn("absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full border border-background", o.editando ? "animate-pulse bg-amber-500" : "bg-emerald-500")}>
                     {o.editando && <Pencil className="h-1.5 w-1.5 text-white" />}
                   </span>
