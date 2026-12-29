@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -6,8 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyableInput } from "@/components/CopyableInput";
+import { DemandaOsTab } from "@/components/DemandaOsTab";
 import { Demanda } from "@/types/database";
+import { exigeSelecaoOs, extractNumObras, ossSelecionaveisDemanda } from "@/lib/demandaObras";
 import { format, isPast, isToday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar, Clock, User, AlertTriangle } from "lucide-react";
@@ -19,7 +22,7 @@ interface DemandaDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   demanda: Demanda | null;
-  onStatusChange: (demandaId: string, newStatus: string) => void;
+  onStatusChange: (demandaId: string, newStatus: string, numosSelecionados?: number[]) => void;
   /** If true, the parent handles confirmation — skip internal AlertDialog */
   skipConfirmation?: boolean;
   remetente?: { nome: string; avatarUrl?: string };
@@ -42,15 +45,42 @@ const STATUS_COLORS: Record<string, "default" | "secondary" | "destructive" | "o
 export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChange, skipConfirmation = false, remetente }: DemandaDetailDialogProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const [abaAtiva, setAbaAtiva] = useState<"detalhes" | "oss">("detalhes");
+
+  const ossDaDemanda = useMemo(() => (demanda ? ossSelecionaveisDemanda(demanda) : []), [demanda]);
+  const mostrarAbaOs = useMemo(() => (demanda ? exigeSelecaoOs(demanda) : false), [demanda]);
+  const [ossSelecionadas, setOssSelecionadas] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (open && demanda) {
+      setAbaAtiva("detalhes");
+      setOssSelecionadas(ossDaDemanda);
+    }
+  }, [open, demanda?.id, ossDaDemanda]);
 
   if (!demanda) return null;
 
   const prazoDate = demanda.prazo_execucao ? new Date(demanda.prazo_execucao) : null;
   const isAtrasada = prazoDate && isPast(prazoDate) && !isToday(prazoDate) && demanda.status !== "Concluída";
+  const concluirBloqueado = mostrarAbaOs && demanda.status !== "Concluída" && ossSelecionadas.length === 0;
+
+  const obrasTexto = (() => {
+    const partes: string[] = [];
+    const obras = Array.from(new Set([...extractNumObras(demanda.descricao ?? ""), ...(demanda.num_obra ? [String(demanda.num_obra)] : [])]));
+    if (obras.length > 0) partes.push(obras.length === 1 ? `Obra ${obras[0]}` : `${obras.length} obras (${obras.slice(0, 2).join(", ")}${obras.length > 2 ? "..." : ""})`);
+    if (ossDaDemanda.length > 0) partes.push(ossDaDemanda.length === 1 ? `OS ${ossDaDemanda[0]}` : `${ossDaDemanda.length} OSs`);
+    else if (demanda.num_os) partes.push(`OS ${demanda.num_os}`);
+    return partes.join(" · ") || "Não informado";
+  })();
 
   const handleStatusSelect = (value: string) => {
+    if (value === "Concluída" && concluirBloqueado) {
+      setAbaAtiva("oss");
+      return;
+    }
+    const selecionadasParaEnviar = mostrarAbaOs && value === "Concluída" ? ossSelecionadas : undefined;
     if (skipConfirmation) {
-      onStatusChange(demanda.id, value);
+      onStatusChange(demanda.id, value, selecionadasParaEnviar);
     } else {
       setPendingStatus(value);
       setConfirmOpen(true);
@@ -59,11 +89,62 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
 
   const handleConfirmStatus = () => {
     if (pendingStatus) {
-      onStatusChange(demanda.id, pendingStatus);
+      const selecionadasParaEnviar = mostrarAbaOs && pendingStatus === "Concluída" ? ossSelecionadas : undefined;
+      onStatusChange(demanda.id, pendingStatus, selecionadasParaEnviar);
     }
     setConfirmOpen(false);
     setPendingStatus(null);
   };
+
+  const detalhesConteudo = (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label className="text-muted-foreground">Obra / OS</Label>
+          <CopyableInput value={obrasTexto} />
+        </div>
+        <div className="space-y-2">
+          <Label className="text-muted-foreground">Prazo de Execução</Label>
+          <div className={`flex items-center gap-2 p-2 rounded border ${isAtrasada ? "border-destructive bg-destructive/10" : "border-input bg-muted"}`}>
+            <Calendar className={`h-4 w-4 ${isAtrasada ? "text-destructive" : "text-muted-foreground"}`} />
+            <span className={isAtrasada ? "text-destructive font-medium" : ""}>
+              {prazoDate ? format(prazoDate, "dd/MM/yyyy", { locale: ptBR }) : "Sem prazo"}
+            </span>
+            {isAtrasada && <span className="text-xs text-destructive">(Atrasada)</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label className="text-muted-foreground">Tipo de Demanda</Label>
+          <CopyableInput value={demanda.tipo_demanda ?? "Análise"} />
+        </div>
+        {demanda.tipo_demanda === "Envio de carta" && demanda.tipo_carta && (
+          <div className="space-y-2">
+            <Label className="text-muted-foreground">Tipo de Carta</Label>
+            <CopyableInput value={demanda.tipo_carta} />
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label className="text-muted-foreground">Descrição</Label>
+        <CopyableInput value={demanda.descricao?.trim() ? demanda.descricao : "Sem descrição"} multiline rows={4} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Clock className="h-4 w-4" />
+          <span>Criada em: {format(new Date(demanda.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <User className="h-4 w-4" />
+          <span>Atualizada em: {format(new Date(demanda.updated_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -76,7 +157,7 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-6 pt-4">
+          <div className="space-y-5 pt-2">
             {/* Status e Prioridade */}
             <div className="flex flex-wrap gap-4 items-center">
               <div className="flex items-center gap-2">
@@ -108,79 +189,60 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
               </div>
             )}
 
-            {/* Informações Principais */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">Tipo</Label>
-                <CopyableInput value={demanda.tipo} />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">Prazo de Execução</Label>
-                <div className={`flex items-center gap-2 p-2 rounded border ${isAtrasada ? "border-destructive bg-destructive/10" : "border-input bg-muted"}`}>
-                  <Calendar className={`h-4 w-4 ${isAtrasada ? "text-destructive" : "text-muted-foreground"}`} />
-                  <span className={isAtrasada ? "text-destructive font-medium" : ""}>
-                    {prazoDate ? format(prazoDate, "dd/MM/yyyy", { locale: ptBR }) : "Sem prazo"}
-                  </span>
-                  {isAtrasada && <span className="text-xs text-destructive">(Atrasada)</span>}
-                </div>
-              </div>
-            </div>
-
-            {/* Tipo de Demanda e Tipo de Carta */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">Tipo de Demanda</Label>
-                <CopyableInput value={demanda.tipo_demanda ?? "Análise"} />
-              </div>
-              {demanda.tipo_demanda === "Envio de carta" && demanda.tipo_carta && (
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground">Tipo de Carta</Label>
-                  <CopyableInput value={demanda.tipo_carta} />
-                </div>
-              )}
-            </div>
-
-            {/* Descrição */}
-            {demanda.descricao && (
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">Descrição</Label>
-                <CopyableInput value={demanda.descricao} multiline rows={4} />
-              </div>
+            {mostrarAbaOs ? (
+              <Tabs value={abaAtiva} onValueChange={(v) => setAbaAtiva(v as "detalhes" | "oss")}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="detalhes">Detalhes</TabsTrigger>
+                  <TabsTrigger value="oss">
+                    OSs ({ossSelecionadas.length}/{ossDaDemanda.length})
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="detalhes" className="mt-4">
+                  {detalhesConteudo}
+                </TabsContent>
+                <TabsContent value="oss" className="mt-4">
+                  <DemandaOsTab
+                    numos={ossDaDemanda}
+                    selecionadas={ossSelecionadas}
+                    onChange={setOssSelecionadas}
+                    somenteLeitura={demanda.status === "Concluída"}
+                  />
+                </TabsContent>
+              </Tabs>
+            ) : (
+              detalhesConteudo
             )}
 
-            {/* Datas */}
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Clock className="h-4 w-4" />
-                <span>Criada em: {format(new Date(demanda.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <User className="h-4 w-4" />
-                <span>Atualizada em: {format(new Date(demanda.updated_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
-              </div>
-            </div>
-
             {/* Ações */}
-            <div className="flex items-center gap-4 pt-4 border-t">
-              <div className="flex items-center gap-2 flex-1">
-                <span className="text-sm font-medium">Alterar Status:</span>
-                <Select
-                  value={demanda.status ?? "Pendente"}
-                  onValueChange={handleStatusSelect}
-                >
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Pendente">Pendente</SelectItem>
-                    <SelectItem value="Em Andamento">Em Andamento</SelectItem>
-                    <SelectItem value="Concluída">Concluída</SelectItem>
-                  </SelectContent>
-                </Select>
+            <div className="space-y-2 border-t pt-4">
+              {concluirBloqueado && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  <span>Marque ao menos uma OS na aba OSs para concluir esta demanda.</span>
+                  {abaAtiva !== "oss" && (
+                    <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs text-destructive underline" onClick={() => setAbaAtiva("oss")}>
+                      Ir para OSs
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 flex-1">
+                  <span className="text-sm font-medium">Alterar Status:</span>
+                  <Select value={demanda.status ?? "Pendente"} onValueChange={handleStatusSelect}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Pendente">Pendente</SelectItem>
+                      <SelectItem value="Em Andamento">Em Andamento</SelectItem>
+                      <SelectItem value="Concluída" disabled={concluirBloqueado}>Concluída</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                  Fechar
+                </Button>
               </div>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Fechar
-              </Button>
             </div>
           </div>
         </DialogContent>

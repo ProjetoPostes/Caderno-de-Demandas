@@ -106,8 +106,10 @@ export function useDemandas() {
   });
 
   const concluirDemandaMutation = useMutation({
-    mutationFn: async (demanda: Demanda) => {
-      const { numos, numObras: unicas } = alvosConclusao(demanda);
+    mutationFn: async (entrada: Demanda | { demanda: Demanda; numosSelecionados?: number[] }) => {
+      const demanda = "demanda" in entrada ? entrada.demanda : entrada;
+      const numosSelecionados = "demanda" in entrada ? entrada.numosSelecionados : undefined;
+      const { numos, numObras: unicas } = alvosConclusao(demanda, numosSelecionados);
       const dataCarta = new Date().toISOString().split("T")[0];
 
       // Conclusão, carta no Caderno e responsável das obras gravados juntos pelo banco.

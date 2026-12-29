@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Loader2, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
 import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type ColunaQuadro, type TomPrazo } from "@/lib/quadroDemandas";
+import { extractNumObras, ossSelecionaveisDemanda } from "@/lib/demandaObras";
 import { format, isToday, isTomorrow, isPast } from "date-fns";
 import type React from "react";
 import { ptBR } from "date-fns/locale";
@@ -42,7 +43,7 @@ export default function MinhasDemandasPage() {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(highlightId);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingStatusChange, setPendingStatusChange] = useState<{ id: string; status: string } | null>(null);
+  const [pendingStatusChange, setPendingStatusChange] = useState<{ id: string; status: string; numosSelecionados?: number[] } | null>(null);
 
   // Auto-open highlighted demanda
   useEffect(() => {
@@ -86,19 +87,19 @@ export default function MinhasDemandasPage() {
   const demandasPendentes = minhasDemandas.filter(d => d.status === "Pendente" || d.status === "Em Andamento");
   const demandasConcluidas = minhasDemandas.filter(d => d.status === "Concluída");
 
-  const handleStatusChange = (demandaId: string, newStatus: string) => {
-    setPendingStatusChange({ id: demandaId, status: newStatus });
+  const handleStatusChange = (demandaId: string, newStatus: string, numosSelecionados?: number[]) => {
+    setPendingStatusChange({ id: demandaId, status: newStatus, numosSelecionados });
     setConfirmOpen(true);
   };
 
   const handleConfirmStatusChange = () => {
     if (!pendingStatusChange) return;
-    const { id, status } = pendingStatusChange;
+    const { id, status, numosSelecionados } = pendingStatusChange;
     
     if (status === "Concluída") {
       const demanda = demandas.find(d => d.id === id);
       if (demanda) {
-        concluirDemanda(demanda);
+        concluirDemanda({ demanda, numosSelecionados });
       }
     } else {
       updateDemanda({ id, status });
@@ -143,6 +144,12 @@ export default function MinhasDemandasPage() {
     const isHighlighted = highlightedId === demanda.id;
     const arrastando = arrastandoId === demanda.id;
     const remetente = resolverRemetente(demanda.criado_por);
+    const obrasResumo = Array.from(new Set([...extractNumObras(demanda.descricao ?? ""), ...(demanda.num_obra ? [String(demanda.num_obra)] : [])]));
+    const ossResumo = ossSelecionaveisDemanda(demanda);
+    const resumoAlvos = [
+      obrasResumo.length === 1 ? `Obra ${obrasResumo[0]}` : obrasResumo.length > 1 ? `${obrasResumo.length} obras` : "",
+      ossResumo.length === 1 ? `OS ${ossResumo[0]}` : ossResumo.length > 1 ? `${ossResumo.length} OSs` : demanda.num_os ? `OS ${demanda.num_os}` : "",
+    ].filter(Boolean).join(" · ");
 
     return (
       <div
@@ -151,7 +158,7 @@ export default function MinhasDemandasPage() {
         onDragEnd={() => { setArrastandoId(null); setColunaAlvo(null); }}
         onClick={() => handleOpenDetail(demanda)}
         className={cn(
-          "group flex min-h-[140px] cursor-grab flex-col active:cursor-grabbing rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-all hover:shadow-md",
+          "group flex min-h-[188px] cursor-grab flex-col active:cursor-grabbing rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-all hover:shadow-md",
           prazo?.tom === "atrasada" && "border-destructive/40",
           arrastando && "opacity-40 rotate-1",
           isHighlighted && "ring-2 ring-primary ring-offset-2 animate-pulse"
@@ -159,23 +166,26 @@ export default function MinhasDemandasPage() {
       >
         <div className="flex flex-1 items-start gap-2">
           <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{demanda.tipo_demanda}</span>
               <Badge variant={PRIORIDADE_COLORS[demanda.prioridade ?? "Normal"]} className="rounded-full px-2 py-0 text-[11px]">
                 {demanda.prioridade ?? "Normal"}
               </Badge>
+              {demanda.tipo_carta && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{demanda.tipo_carta}</span>
+              )}
             </div>
-            <p className="text-sm font-semibold leading-snug">{demanda.titulo}</p>
-            {(demanda.num_obra || demanda.num_os) && (
-              <p className="truncate text-xs text-muted-foreground">
-                {demanda.num_obra ? `Obra ${demanda.num_obra}` : ""}{demanda.num_obra && demanda.num_os ? " · " : ""}{demanda.num_os ? `OS ${demanda.num_os}` : ""}
-              </p>
+            <p className="text-[15px] font-semibold leading-snug">{demanda.titulo}</p>
+            {resumoAlvos && (
+              <p className="truncate text-xs font-medium text-muted-foreground">{resumoAlvos}</p>
             )}
-            {demanda.descricao && (
+            {demanda.descricao?.trim() ? (
               <p className="line-clamp-2 text-xs text-muted-foreground">{demanda.descricao}</p>
+            ) : (
+              <p className="text-xs italic text-muted-foreground/70">Sem descrição</p>
             )}
-            <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+            <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-3">
               <div className="flex min-w-0 items-center gap-2">
                 {remetente && (
                   <Tooltip>
@@ -194,14 +204,19 @@ export default function MinhasDemandasPage() {
                   {remetente && <p className="truncate text-xs font-medium leading-tight">{remetente.nome}</p>}
                   <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Clock className="h-3 w-3" />
-                    {format(new Date(demanda.created_at), "dd/MM", { locale: ptBR })}
+                    {format(new Date(demanda.created_at), "dd/MM/yyyy", { locale: ptBR })}
                   </span>
                 </div>
               </div>
-              {prazo && (
+              {prazo ? (
                 <span className={cn("flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", TOM_PRAZO[prazo.tom])}>
                   <Calendar className="h-3 w-3" />
                   {prazo.texto}
+                </span>
+              ) : (
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                  <Calendar className="h-3 w-3" />
+                  Sem prazo
                 </span>
               )}
             </div>
@@ -320,8 +335,18 @@ export default function MinhasDemandasPage() {
             <AlertDialogDescription>
               {pendingStatusChange && (() => {
                 const demanda = demandas.find(d => d.id === pendingStatusChange.id);
+                const totalOs = demanda ? ossSelecionaveisDemanda(demanda).length : 0;
+                const qtdSel = pendingStatusChange.numosSelecionados?.length;
                 return demanda
-                  ? <>Você está alterando o status da demanda <strong>"{demanda.titulo}"</strong> de <strong>{demanda.status ?? "Pendente"}</strong> para <strong>{pendingStatusChange.status}</strong>. As alterações refletirão nas informações contidas no banco de dados.</>
+                  ? (
+                    <>
+                      Você está alterando o status da demanda <strong>"{demanda.titulo}"</strong> de <strong>{demanda.status ?? "Pendente"}</strong> para <strong>{pendingStatusChange.status}</strong>.
+                      {pendingStatusChange.status === "Concluída" && qtdSel !== undefined && totalOs > 0 && (
+                        <> Serão atualizadas <strong>{qtdSel} de {totalOs}</strong> OS(s) selecionada(s).</>
+                      )}
+                      {" "}As alterações refletirão nas informações contidas no banco de dados.
+                    </>
+                  )
                   : "As alterações refletirão nas informações contidas no banco de dados.";
               })()}
             </AlertDialogDescription>
