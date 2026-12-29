@@ -1,9 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDemandas } from "@/hooks/useDemandas";
+import { useRemetentesDemandas } from "@/hooks/useRemetentesDemandas";
+import { useAvatarUrls } from "@/hooks/useAvatarUrl";
+import { extrairCaminhoAvatar } from "@/lib/avatarPerfil";
 import { useAuth } from "@/contexts/AuthContext";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Loader2, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
 import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type ColunaQuadro, type TomPrazo } from "@/lib/quadroDemandas";
 import { format, isToday, isTomorrow, isPast } from "date-fns";
@@ -12,6 +17,9 @@ import { ptBR } from "date-fns/locale";
 import { Demanda } from "@/types/database";
 import { DemandaDetailDialog } from "@/components/DemandaDetailDialog";
 import { cn } from "@/lib/utils";
+
+const iniciais = (n: string) =>
+  n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
 
 const PRIORIDADE_COLORS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   "Baixa": "outline",
@@ -54,7 +62,15 @@ export default function MinhasDemandasPage() {
 
   // Filter demandas for current user
   const minhasDemandas = demandas.filter(d => d.operador_id === user?.id);
-  
+  const remetentes = useRemetentesDemandas(useMemo(() => minhasDemandas.map((d) => d.criado_por), [minhasDemandas]));
+  const avatarUrls = useAvatarUrls(useMemo(() => Object.values(remetentes).map((r) => r.avatar_url), [remetentes]));
+  const resolverRemetente = (criadoPor: string) => {
+    const r = remetentes[criadoPor];
+    if (!r) return undefined;
+    const chave = r.avatar_url ? (extrairCaminhoAvatar(r.avatar_url) ?? r.avatar_url) : null;
+    return { nome: r.nome, avatarUrl: chave ? avatarUrls[chave] : undefined };
+  };
+
   const demandasHoje = minhasDemandas.filter(d => 
     d.prazo_execucao && isToday(new Date(d.prazo_execucao)) && d.status !== "Concluída"
   );
@@ -126,6 +142,7 @@ export default function MinhasDemandasPage() {
     const prazo = rotuloPrazo(demanda.prazo_execucao, demanda.status);
     const isHighlighted = highlightedId === demanda.id;
     const arrastando = arrastandoId === demanda.id;
+    const remetente = resolverRemetente(demanda.criado_por);
 
     return (
       <div
@@ -158,13 +175,31 @@ export default function MinhasDemandasPage() {
             {demanda.descricao && (
               <p className="line-clamp-2 text-xs text-muted-foreground">{demanda.descricao}</p>
             )}
-            <div className="flex items-center justify-between pt-1">
-              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <Clock className="h-3 w-3" />
-                {format(new Date(demanda.created_at), "dd/MM", { locale: ptBR })}
-              </span>
+            <div className="flex items-center justify-between gap-2 pt-1.5">
+              <div className="flex min-w-0 items-center gap-2">
+                {remetente && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Avatar className="h-7 w-7 shrink-0 border border-border">
+                        <AvatarImage src={remetente.avatarUrl} alt={remetente.nome} className="object-cover" />
+                        <AvatarFallback className="bg-secondary text-[10px] font-semibold text-secondary-foreground">
+                          {iniciais(remetente.nome)}
+                        </AvatarFallback>
+                      </Avatar>
+                    </TooltipTrigger>
+                    <TooltipContent>Enviada por {remetente.nome}</TooltipContent>
+                  </Tooltip>
+                )}
+                <div className="min-w-0">
+                  {remetente && <p className="truncate text-[11px] font-medium leading-tight">{remetente.nome}</p>}
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    {format(new Date(demanda.created_at), "dd/MM", { locale: ptBR })}
+                  </span>
+                </div>
+              </div>
               {prazo && (
-                <span className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", TOM_PRAZO[prazo.tom])}>
+                <span className={cn("flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", TOM_PRAZO[prazo.tom])}>
                   <Calendar className="h-3 w-3" />
                   {prazo.texto}
                 </span>
@@ -232,6 +267,7 @@ export default function MinhasDemandasPage() {
             <p>Você não tem demandas atribuídas no momento.</p>
           </div>
         ) : (
+          <TooltipProvider delayDuration={150}>
           <div className="grid gap-4 md:grid-cols-3">
             {COLUNAS_QUADRO.map((coluna) => {
               const itens = demandasQuadro.filter(d => colunaDoStatus(d.status) === coluna);
@@ -262,6 +298,7 @@ export default function MinhasDemandasPage() {
               );
             })}
           </div>
+          </TooltipProvider>
         )}
       </div>
 
@@ -272,6 +309,7 @@ export default function MinhasDemandasPage() {
         demanda={selectedDemanda}
         onStatusChange={handleStatusChange}
         skipConfirmation
+        remetente={selectedDemanda ? resolverRemetente(selectedDemanda.criado_por) : undefined}
       />
 
       {/* Confirmation Dialog */}

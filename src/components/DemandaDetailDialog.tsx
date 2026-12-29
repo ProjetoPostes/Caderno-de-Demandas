@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,6 +12,9 @@ import { format, isPast, isToday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar, Clock, User, AlertTriangle } from "lucide-react";
 
+const iniciais = (n: string) =>
+  n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
+
 interface DemandaDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -18,6 +22,7 @@ interface DemandaDetailDialogProps {
   onStatusChange: (demandaId: string, newStatus: string) => void;
   /** If true, the parent handles confirmation — skip internal AlertDialog */
   skipConfirmation?: boolean;
+  remetente?: { nome: string; avatarUrl?: string };
 }
 
 const PRIORIDADE_COLORS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -34,7 +39,7 @@ const STATUS_COLORS: Record<string, "default" | "secondary" | "destructive" | "o
   "Cancelada": "destructive",
 };
 
-export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChange, skipConfirmation = false }: DemandaDetailDialogProps) {
+export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChange, skipConfirmation = false, remetente }: DemandaDetailDialogProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
 
@@ -87,6 +92,21 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                 </Badge>
               </div>
             </div>
+
+            {remetente && (
+              <div className="flex items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2">
+                <Avatar className="h-9 w-9 border border-border">
+                  <AvatarImage src={remetente.avatarUrl} alt={remetente.nome} className="object-cover" />
+                  <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                    {iniciais(remetente.nome)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Enviada por</p>
+                  <p className="truncate text-sm font-medium">{remetente.nome}</p>
+                </div>
+              </div>
+            )}
 
             {/* Informações Principais */}
             <div className="grid grid-cols-2 gap-4">
