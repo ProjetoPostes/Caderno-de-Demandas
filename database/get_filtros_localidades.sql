@@ -1,5 +1,5 @@
--- Opções dos filtros das telas Localidades e Histórico OS, calculadas no banco.
--- Somente leitura: devolvem os valores distintos (sem nulos e sem vazios) de cada coluna.
+-- Opções dos filtros da tela Localidades, calculadas no banco.
+-- Somente leitura: devolve os valores distintos (sem nulos e sem vazios) de cada coluna.
 -- SECURITY INVOKER: valem as regras de acesso (RLS) de quem está logado.
 
 CREATE OR REPLACE FUNCTION public.get_filtros_localidades()
@@ -16,22 +16,7 @@ AS $$
   );
 $$;
 
-CREATE OR REPLACE FUNCTION public.get_filtros_historico_os()
-RETURNS jsonb
-LANGUAGE sql
-STABLE
-SECURITY INVOKER
-SET search_path = public
-AS $$
-  SELECT jsonb_build_object(
-    'campo',     COALESCE((SELECT jsonb_agg(v ORDER BY v) FROM (SELECT DISTINCT h.campo::text     AS v FROM public.historico_os h WHERE h.campo     IS NOT NULL AND h.campo::text     <> '') t), '[]'::jsonb),
-    'valor_new', COALESCE((SELECT jsonb_agg(v ORDER BY v) FROM (SELECT DISTINCT h.valor_new::text AS v FROM public.historico_os h WHERE h.valor_new IS NOT NULL AND h.valor_new::text <> '') t), '[]'::jsonb)
-  );
-$$;
-
 REVOKE ALL ON FUNCTION public.get_filtros_localidades() FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.get_filtros_historico_os() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_filtros_localidades() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.get_filtros_historico_os() TO authenticated;
 
 NOTIFY pgrst, 'reload schema';

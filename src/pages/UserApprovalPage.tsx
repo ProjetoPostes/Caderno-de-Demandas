@@ -36,8 +36,10 @@ export default function UserApprovalPage() {
   const [selectedRoles, setSelectedRoles] = useState<Record<string, AppRole>>({});
 
   useEffect(() => {
-    fetchPendingUsers();
-  }, []);
+    // Só consulta a lista depois de confirmar que quem abriu é administrador.
+    if (isAdmin) fetchPendingUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
 
   const fetchPendingUsers = async () => {
     try {

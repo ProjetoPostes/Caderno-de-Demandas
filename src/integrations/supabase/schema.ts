@@ -198,15 +198,6 @@ export interface PrioritarioRow extends Timestamps {
   observacao: string | null;
   id_cliente: number | null;
 }
-export interface HistoricoOsRow {
-  id: string;
-  num_os: number;
-  user_id: string | null;
-  campo: string | null;
-  valor_old: string | null;
-  valor_new: string | null;
-  created_at: string;
-}
 export interface DocumentoCartaRow extends Timestamps {
   id: string;
   titulo: string;
@@ -261,7 +252,6 @@ export type AppDatabase = {
       despacho: Table<DespachoRow>;
       demandas: Table<DemandaRow>;
       prioritario: Table<PrioritarioRow>;
-      historico_os: Table<HistoricoOsRow>;
       documentos_cartas: Table<DocumentoCartaRow>;
       notifications: Table<NotificationRow>;
       audit_logs: Table<AuditLogRow>;

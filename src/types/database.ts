@@ -195,16 +195,6 @@ export interface Prioritario {
   updated_at: string;
 }
 
-export interface historico_os {
-  campo: string | null;
-  created_at: string;
-  id: string;
-  num_os: number;
-  user_id: string | null;
-  valor_new: string | null;
-  valor_old: string | null;
-}
-
 export interface cliente {
   cpf: string | null;
   created_at: string;

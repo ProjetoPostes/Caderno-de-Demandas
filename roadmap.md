@@ -3,8 +3,9 @@
 - [x] Tranche na análise da OS liberada para operador chefe e operador; consultor só visualiza.
 - [x] Obras e Prioritários sem consulta alternativa: lista, cards, XLSX e opções de filtro só pelas funções, com erro visível.
 
-- [x] Opções de filtro de Localidades e Histórico OS só pela função do banco, sem reserva; SQL testado em banco local.
-- [x] Executar get_filtros_localidades_historico.sql no banco externo; depende do proprietário.
+- [x] Opções de filtro de Localidades só pela função do banco, sem reserva; SQL testado em banco local.
+- [x] Telas de Importação e Histórico OS removidas, com rotas, links, tipos e consultas.
+- [ ] Executar remover_filtros_historico_os.sql no banco externo para apagar a função sem uso; depende do proprietário.
 
 - [x] Obras: filtros com várias opções resolvidos no banco em uma consulta (lista, XLSX e cards); SQL testado em banco local e igual ao atual nos casos de uma opção.
 - [x] Executar get_obras_filtradas.sql no banco externo; até lá, marcar mais de uma opção em Obras mostra aviso. Depende do proprietário.

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useUserRole } from "@/hooks/useUserRole";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +66,7 @@ const maskSensitiveValue = (key: string, value: unknown): string => {
 };
 
 export default function AuditLogsPage() {
+  const { isAdmin } = useUserRole();
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [tableFilter, setTableFilter] = useState<string>("all");
@@ -84,6 +86,7 @@ export default function AuditLogsPage() {
       if (error) throw error;
       return data as AuditLog[];
     },
+    enabled: isAdmin,
   });
 
   // Fetch profiles for user names
@@ -97,6 +100,7 @@ export default function AuditLogsPage() {
       if (error) throw error;
       return data as Profile[];
     },
+    enabled: isAdmin,
   });
 
   // Create a map of user_id to name
