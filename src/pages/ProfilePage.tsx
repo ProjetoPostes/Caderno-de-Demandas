@@ -86,10 +86,10 @@ export default function ProfilePage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <Avatar className="h-16 w-16 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <Avatar className="h-24 w-24 shrink-0">
               <AvatarImage src={avatarUrl} alt={userName} className="object-cover" />
-              <AvatarFallback className="bg-primary text-primary-foreground text-lg">{initials || <User className="h-8 w-8" />}</AvatarFallback>
+              <AvatarFallback className="bg-primary text-primary-foreground text-2xl">{initials || <User className="h-10 w-10" />}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <CardTitle>{userName}</CardTitle>
