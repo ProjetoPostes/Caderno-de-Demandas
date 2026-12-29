@@ -13,6 +13,15 @@ describe("quadro de demandas", () => {
   it("soltar em outra coluna muda o status", () => {
     expect(novoStatusAoSoltar("Pendente", "Concluída")).toBe("Concluída");
   });
+  it("soltar na lixeira solicita o status Cancelada, sem excluir a demanda", () => {
+    expect(novoStatusAoSoltar("Pendente", "Cancelada")).toBe("Cancelada");
+    expect(novoStatusAoSoltar("Em Andamento", "Cancelada")).toBe("Cancelada");
+    expect(novoStatusAoSoltar("Concluída", "Cancelada")).toBe("Cancelada");
+    expect(novoStatusAoSoltar("Cancelada", "Cancelada")).toBeNull();
+  });
+  it("canceladas não apresentam aviso de atraso", () => {
+    expect(rotuloPrazo("2026-12-01T12:00:00", "Cancelada", new Date(2026, 11, 3))).toBeNull();
+  });
   it("prazo relativo", () => {
     const hoje = new Date(2026, 11, 3, 10);
     expect(rotuloPrazo("2026-12-01T12:00:00", "Pendente", hoje)?.texto).toBe("Atrasada 2d");

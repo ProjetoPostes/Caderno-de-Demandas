@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Minhas Demandas: rolagem individual por coluna, área compacta de Canceladas e cancelamento nos detalhes com confirmação; 305 testes passaram e fluxo conferido no navegador com dados fictícios. Gravação autenticada real não exercitada por ausência de sessão.
+
 - [x] Nenhuma mensagem crua do banco aparece na tela: todos os avisos de erro passam por mensagemErroSegura (src/lib/mensagemErro.ts).
 
 - [x] Logs de Auditoria mostram o número da obra e da OS, por uma função só para administradores; SQL testado em banco local.

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDemandas } from "@/hooks/useDemandas";
 import { useRemetentesDemandas } from "@/hooks/useRemetentesDemandas";
@@ -7,10 +7,12 @@ import { extrairCaminhoAvatar } from "@/lib/avatarPerfil";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Loader2, Calendar, Clock, CheckCircle, GripVertical } from "lucide-react";
-import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type ColunaQuadro, type TomPrazo } from "@/lib/quadroDemandas";
+import { Loader2, Calendar, Clock, CheckCircle, GripVertical, Trash2 } from "lucide-react";
+import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type DestinoQuadro, type TomPrazo } from "@/lib/quadroDemandas";
 import { extractNumObras, ossSelecionaveisDemanda } from "@/lib/demandaObras";
 import { format, isToday, isTomorrow, isPast } from "date-fns";
 import type React from "react";
@@ -38,12 +40,27 @@ export default function MinhasDemandasPage() {
   const [filtroRapido, setFiltroRapido] = useState<"todas" | "hoje" | "atrasadas">("todas");
   const [filtroTipo, setFiltroTipo] = useState<string | null>(null);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
-  const [colunaAlvo, setColunaAlvo] = useState<ColunaQuadro | null>(null);
+  const [colunaAlvo, setColunaAlvo] = useState<DestinoQuadro | null>(null);
+  const [canceladasOpen, setCanceladasOpen] = useState(false);
+  const quadroRef = useRef<HTMLDivElement>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [alturaQuadro, setAlturaQuadro] = useState(600);
   const [selectedDemanda, setSelectedDemanda] = useState<Demanda | null>(null);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(highlightId);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState<{ id: string; status: string; numosSelecionados?: number[] } | null>(null);
+
+  useEffect(() => {
+    const atualizarAltura = () => {
+      if (quadroRef.current) setAlturaQuadro(Math.max(360, window.innerHeight - quadroRef.current.getBoundingClientRect().top - 24));
+    };
+    atualizarAltura();
+    window.addEventListener("resize", atualizarAltura);
+    const observer = new ResizeObserver(atualizarAltura);
+    if (areaRef.current) observer.observe(areaRef.current);
+    return () => { window.removeEventListener("resize", atualizarAltura); observer.disconnect(); };
+  }, [isLoading]);
 
   // Auto-open highlighted demanda
   useEffect(() => {
@@ -73,19 +90,20 @@ export default function MinhasDemandasPage() {
   };
 
   const demandasHoje = minhasDemandas.filter(d => 
-    d.prazo_execucao && isToday(new Date(d.prazo_execucao)) && d.status !== "Concluída"
+    d.prazo_execucao && isToday(new Date(d.prazo_execucao)) && d.status !== "Concluída" && d.status !== "Cancelada"
   );
   
   const demandasAmanha = minhasDemandas.filter(d => 
-    d.prazo_execucao && isTomorrow(new Date(d.prazo_execucao)) && d.status !== "Concluída"
+    d.prazo_execucao && isTomorrow(new Date(d.prazo_execucao)) && d.status !== "Concluída" && d.status !== "Cancelada"
   );
   
   const demandasAtrasadas = minhasDemandas.filter(d => 
-    d.prazo_execucao && isPast(new Date(d.prazo_execucao)) && !isToday(new Date(d.prazo_execucao)) && d.status !== "Concluída"
+    d.prazo_execucao && isPast(new Date(d.prazo_execucao)) && !isToday(new Date(d.prazo_execucao)) && d.status !== "Concluída" && d.status !== "Cancelada"
   );
   
   const demandasPendentes = minhasDemandas.filter(d => d.status === "Pendente" || d.status === "Em Andamento");
   const demandasConcluidas = minhasDemandas.filter(d => d.status === "Concluída");
+  const demandasCanceladas = minhasDemandas.filter(d => d.status === "Cancelada");
 
   const handleStatusChange = (demandaId: string, newStatus: string, numosSelecionados?: number[]) => {
     setPendingStatusChange({ id: demandaId, status: newStatus, numosSelecionados });
@@ -122,7 +140,7 @@ export default function MinhasDemandasPage() {
     return colunaDoStatus(d.status) !== null;
   });
 
-  const handleDrop = (destino: ColunaQuadro) => {
+  const handleDrop = (destino: DestinoQuadro) => {
     setColunaAlvo(null);
     const demanda = demandas.find(d => d.id === arrastandoId);
     setArrastandoId(null);
@@ -153,7 +171,7 @@ export default function MinhasDemandasPage() {
 
     return (
       <div
-        draggable
+        draggable={demanda.status !== "Cancelada"}
         onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setArrastandoId(demanda.id); }}
         onDragEnd={() => { setArrastandoId(null); setColunaAlvo(null); }}
         onClick={() => handleOpenDetail(demanda)}
@@ -256,7 +274,7 @@ export default function MinhasDemandasPage() {
 
   return (
     <>
-      <div className="space-y-5">
+      <div ref={areaRef} className="space-y-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {kpis.map((k) => (
             <div key={k.titulo} className="rounded-2xl border bg-card p-4 shadow-sm">
@@ -274,6 +292,20 @@ export default function MinhasDemandasPage() {
           {tiposDisponiveis.map((t) => (
             <Chip key={t} ativo={filtroTipo === t} onClick={() => setFiltroTipo(filtroTipo === t ? null : t)}>{t}</Chip>
           ))}
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={`Canceladas (${demandasCanceladas.length})`}
+            onClick={() => setCanceladasOpen(true)}
+            onDragOver={(e) => { e.preventDefault(); setColunaAlvo("Cancelada"); }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setColunaAlvo(null); }}
+            onDrop={(e) => { e.preventDefault(); handleDrop("Cancelada"); }}
+            className={cn("ml-auto gap-2 rounded-xl border-dashed text-muted-foreground", colunaAlvo === "Cancelada" && arrastandoId && "border-destructive bg-destructive/10 text-destructive ring-2 ring-destructive/30")}
+          >
+            <Trash2 className="h-4 w-4" />
+            {colunaAlvo === "Cancelada" && arrastandoId ? "Solte para cancelar" : "Canceladas"}
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{demandasCanceladas.length}</span>
+          </Button>
         </div>
 
         {minhasDemandas.length === 0 ? (
@@ -283,7 +315,7 @@ export default function MinhasDemandasPage() {
           </div>
         ) : (
           <TooltipProvider delayDuration={150}>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div ref={quadroRef} className="grid grid-cols-[repeat(3,minmax(240px,1fr))] gap-4 overflow-x-auto" style={{ height: alturaQuadro }}>
             {COLUNAS_QUADRO.map((coluna) => {
               const itens = demandasQuadro.filter(d => colunaDoStatus(d.status) === coluna);
               const alvo = colunaAlvo === coluna && arrastandoId !== null;
@@ -295,20 +327,22 @@ export default function MinhasDemandasPage() {
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setColunaAlvo(null); }}
                   onDrop={(e) => { e.preventDefault(); handleDrop(coluna); }}
                   className={cn(
-                    "flex min-h-[420px] flex-col gap-3 rounded-2xl bg-muted/60 p-3 transition-colors",
+                    "flex h-full min-h-0 min-w-[240px] flex-col gap-3 overflow-hidden rounded-2xl bg-muted/60 p-3 transition-colors",
                     alvo && "bg-primary/5 ring-2 ring-dashed ring-primary/40"
                   )}
                 >
-                  <header className="flex items-center justify-between px-1">
+                  <header className="flex shrink-0 items-center justify-between px-1">
                     <h2 className="text-sm font-semibold">{coluna}</h2>
                     <span className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{itens.length}</span>
                   </header>
+                  <div role="region" aria-label={`Demandas ${coluna}`} tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable] [&>div]:shrink-0">
                   {itens.map((d) => <DemandaCard key={d.id} demanda={d} />)}
                   {itens.length === 0 && (
                     <div className="flex flex-1 items-center justify-center rounded-xl border-2 border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                       Arraste uma demanda para cá
                     </div>
                   )}
+                  </div>
                 </section>
               );
             })}
@@ -317,11 +351,26 @@ export default function MinhasDemandasPage() {
         )}
       </div>
 
+      <Dialog open={canceladasOpen} onOpenChange={setCanceladasOpen}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Trash2 className="h-5 w-5" />Demandas canceladas ({demandasCanceladas.length})</DialogTitle>
+            <DialogDescription>As demandas canceladas continuam disponíveis. Clique em um card para consultar os detalhes ou alterar o status.</DialogDescription>
+          </DialogHeader>
+          <TooltipProvider delayDuration={150}>
+            <div className="space-y-3">
+              {demandasCanceladas.map(d => <DemandaCard key={d.id} demanda={d} />)}
+              {demandasCanceladas.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma demanda cancelada.</p>}
+            </div>
+          </TooltipProvider>
+        </DialogContent>
+      </Dialog>
+
       {/* Detail Dialog */}
       <DemandaDetailDialog
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}
-        demanda={selectedDemanda}
+        demanda={demandas.find(d => d.id === selectedDemanda?.id) ?? selectedDemanda}
         onStatusChange={handleStatusChange}
         skipConfirmation
         remetente={selectedDemanda ? resolverRemetente(selectedDemanda.criado_por) : undefined}
@@ -331,12 +380,13 @@ export default function MinhasDemandasPage() {
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar Alteração de Status</AlertDialogTitle>
+            <AlertDialogTitle>{pendingStatusChange?.status === "Cancelada" ? "Cancelar demanda?" : "Confirmar Alteração de Status"}</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingStatusChange && (() => {
                 const demanda = demandas.find(d => d.id === pendingStatusChange.id);
                 const totalOs = demanda ? ossSelecionaveisDemanda(demanda).length : 0;
                 const qtdSel = pendingStatusChange.numosSelecionados?.length;
+                if (demanda && pendingStatusChange.status === "Cancelada") return <>Deseja cancelar a demanda <strong>"{demanda.titulo}"</strong>? Ela ficará disponível em Canceladas e não será excluída.</>;
                 return demanda
                   ? (
                     <>
@@ -344,16 +394,16 @@ export default function MinhasDemandasPage() {
                       {pendingStatusChange.status === "Concluída" && qtdSel !== undefined && totalOs > 0 && (
                         <> Serão atualizadas <strong>{qtdSel} de {totalOs}</strong> OS(s) selecionada(s).</>
                       )}
-                      {" "}As alterações refletirão nas informações contidas no banco de dados.
+                      {" "}As informações da demanda serão atualizadas.
                     </>
                   )
-                  : "As alterações refletirão nas informações contidas no banco de dados.";
+                  : "As informações da demanda serão atualizadas.";
               })()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setPendingStatusChange(null)}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmStatusChange}>Confirmar</AlertDialogAction>
+            <AlertDialogCancel onClick={() => setPendingStatusChange(null)}>{pendingStatusChange?.status === "Cancelada" ? "Manter demanda" : "Cancelar"}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmStatusChange}>{pendingStatusChange?.status === "Cancelada" ? "Confirmar cancelamento" : "Confirmar"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

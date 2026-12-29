@@ -13,7 +13,7 @@ import { Demanda } from "@/types/database";
 import { exigeSelecaoOs, extractNumObras, ossSelecionaveisDemanda } from "@/lib/demandaObras";
 import { format, isPast, isToday } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, Clock, User, AlertTriangle } from "lucide-react";
+import { Calendar, Clock, User, AlertTriangle, Trash2 } from "lucide-react";
 
 const iniciais = (n: string) =>
   n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
@@ -61,7 +61,7 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
   if (!demanda) return null;
 
   const prazoDate = demanda.prazo_execucao ? new Date(demanda.prazo_execucao) : null;
-  const isAtrasada = prazoDate && isPast(prazoDate) && !isToday(prazoDate) && demanda.status !== "Concluída";
+  const isAtrasada = prazoDate && isPast(prazoDate) && !isToday(prazoDate) && demanda.status !== "Concluída" && demanda.status !== "Cancelada";
   const concluirBloqueado = mostrarAbaOs && demanda.status !== "Concluída" && ossSelecionadas.length === 0;
 
   const obrasTexto = (() => {
@@ -225,8 +225,8 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                   )}
                 </div>
               )}
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 flex-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 flex-1">
                   <span className="text-sm font-medium">Alterar Status:</span>
                   <Select value={demanda.status ?? "Pendente"} onValueChange={handleStatusSelect}>
                     <SelectTrigger className="w-[180px]">
@@ -236,9 +236,16 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                       <SelectItem value="Pendente">Pendente</SelectItem>
                       <SelectItem value="Em Andamento">Em Andamento</SelectItem>
                       <SelectItem value="Concluída" disabled={concluirBloqueado}>Concluída</SelectItem>
+                      <SelectItem value="Cancelada">Cancelada</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+                {demanda.status !== "Cancelada" && (
+                  <Button type="button" variant="outline" className="text-destructive hover:text-destructive" onClick={() => handleStatusSelect("Cancelada")}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Cancelar demanda
+                  </Button>
+                )}
                 <Button variant="outline" onClick={() => onOpenChange(false)}>
                   Fechar
                 </Button>
@@ -252,14 +259,18 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar Alteração de Status</AlertDialogTitle>
+            <AlertDialogTitle>{pendingStatus === "Cancelada" ? "Cancelar demanda?" : "Confirmar Alteração de Status"}</AlertDialogTitle>
             <AlertDialogDescription>
-              Você está alterando o status da demanda <strong>"{demanda.titulo}"</strong> de <strong>{demanda.status ?? "Pendente"}</strong> para <strong>{pendingStatus}</strong>. As alterações refletirão nas informações contidas no banco de dados.
+              {pendingStatus === "Cancelada" ? (
+                <>Deseja cancelar a demanda <strong>"{demanda.titulo}"</strong>? Ela ficará disponível em Canceladas e não será excluída.</>
+              ) : (
+                <>Você está alterando o status da demanda <strong>"{demanda.titulo}"</strong> de <strong>{demanda.status ?? "Pendente"}</strong> para <strong>{pendingStatus}</strong>. As informações da demanda serão atualizadas.</>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setPendingStatus(null)}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmStatus}>Confirmar</AlertDialogAction>
+            <AlertDialogCancel onClick={() => setPendingStatus(null)}>{pendingStatus === "Cancelada" ? "Manter demanda" : "Cancelar"}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmStatus}>{pendingStatus === "Cancelada" ? "Confirmar cancelamento" : "Confirmar"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
