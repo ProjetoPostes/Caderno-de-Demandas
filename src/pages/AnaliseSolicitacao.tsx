@@ -762,7 +762,7 @@ useEffect(() => {
               {analise.data?.status_analise ?? "rascunho"}
             </Badge>
             {dirty && <Badge variant="outline">Alterações não salvas</Badge>}
-            <HistoricoOsButton numOs={dados.num_os} />
+            <HistoricoOsButton idOs={dados.id_os} numOs={dados.num_os} />
             <span className="mx-1 hidden h-6 w-px bg-border sm:block" />
             {renderBotoesAcao(true)}
           </div>

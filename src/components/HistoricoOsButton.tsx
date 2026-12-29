@@ -7,38 +7,30 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import type { HistoricoOsRow } from "@/integrations/supabase/schema";
+import { camposAlterados } from "@/lib/historicoAlteracoes";
 
-const valor = (v: string | null) => (v == null || v === "" ? "—" : v);
+interface Registro {
+  id: string;
+  action: string;
+  created_at: string;
+  usuario_nome: string | null;
+  old_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
+}
 
-export function HistoricoOsButton({ numOs }: { numOs: number }) {
+const ROTULO: Record<string, string> = { INSERT: "Criação", UPDATE: "Alteração", DELETE: "Exclusão" };
+const valor = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
+
+export function HistoricoOsButton({ idOs, numOs }: { idOs: string; numOs: number }) {
   const [aberto, setAberto] = useState(false);
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["historico-os-detalhe", numOs],
+  const { data = [], isLoading, isError, error } = useQuery({
+    queryKey: ["historico-os-detalhe", idOs],
     enabled: aberto,
     queryFn: async () => {
-      const { data: registros, error: erroHistorico } = await supabase
-        .from("historico_os")
-        .select("id, num_os, user_id, campo, valor_old, valor_new, created_at")
-        .eq("num_os", numOs)
-        .order("created_at", { ascending: false })
-        .limit(200);
-      if (erroHistorico) throw erroHistorico;
-
-      const rows = (registros ?? []) as HistoricoOsRow[];
-      const ids = [...new Set(rows.map((r) => r.user_id).filter((id): id is string => !!id))];
-      let usuarios = new Map<string, string>();
-      if (ids.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("user_id, full_name, username")
-          .in("user_id", ids);
-        usuarios = new Map(
-          ((profiles ?? []) as { user_id: string; full_name: string | null; username: string | null }[])
-            .map((p) => [p.user_id, p.full_name || p.username || "Usuário"]),
-        );
-      }
-      return { rows, usuarios };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.rpc as any)("get_historico_os", { p_id_os: idOs });
+      if (error) throw error;
+      return (data ?? []) as Registro[];
     },
   });
 
@@ -52,19 +44,27 @@ export function HistoricoOsButton({ numOs }: { numOs: number }) {
         <div className="mt-4 space-y-3 text-sm">
           {isLoading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>}
           {isError && <p className="text-destructive">Não foi possível carregar o histórico: {(error as { message?: string })?.message}</p>}
-          {!isLoading && !isError && data?.rows.length === 0 && <p className="text-muted-foreground">Nenhuma alteração registrada.</p>}
-          {data?.rows.map((r) => (
-            <div key={r.id} className="rounded-md border p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{(r.user_id && data.usuarios.get(r.user_id)) || "Usuário"}</span>
-                <Badge variant="secondary">{r.campo ?? "Alteração"}</Badge>
+          {!isLoading && !isError && data.length === 0 && <p className="text-muted-foreground">Nenhuma alteração registrada.</p>}
+          {data.map((r) => {
+            const campos = camposAlterados(r.old_data, r.new_data);
+            return (
+              <div key={r.id} className="rounded-md border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">{r.usuario_nome ?? "Usuário"}</span>
+                  <Badge variant="secondary">{ROTULO[r.action] ?? r.action}</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{format(new Date(r.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</p>
+                <ul className="mt-2 space-y-1">
+                  {campos.map((c) => (
+                    <li key={c.campo} className="break-words text-xs">
+                      <span className="font-medium">{c.campo}:</span>{" "}
+                      <span className="text-muted-foreground line-through">{valor(c.antes)}</span> → <span>{valor(c.depois)}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="text-xs text-muted-foreground">{format(new Date(r.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</p>
-              <p className="mt-2 break-words text-xs">
-                <span className="text-muted-foreground line-through">{valor(r.valor_old)}</span>{" → "}<span>{valor(r.valor_new)}</span>
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </SheetContent>
     </Sheet>
