@@ -300,11 +300,11 @@ export default function MinhasDemandasPage() {
             onDragOver={(e) => { e.preventDefault(); setColunaAlvo("Cancelada"); }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setColunaAlvo(null); }}
             onDrop={(e) => { e.preventDefault(); handleDrop("Cancelada"); }}
-            className={cn("ml-auto gap-2 rounded-xl border-dashed text-muted-foreground", colunaAlvo === "Cancelada" && arrastandoId && "border-destructive bg-destructive/10 text-destructive ring-2 ring-destructive/30")}
+            className={cn("ml-auto h-12 min-w-[220px] gap-3 rounded-xl border-destructive bg-destructive px-6 text-destructive-foreground shadow-sm hover:border-destructive hover:bg-destructive/90 hover:text-destructive-foreground", colunaAlvo === "Cancelada" && arrastandoId && "ring-4 ring-destructive/30")}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-5 w-5" />
             {colunaAlvo === "Cancelada" && arrastandoId ? "Solte para cancelar" : "Canceladas"}
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{demandasCanceladas.length}</span>
+            <span className="rounded-full bg-destructive-foreground/15 px-2.5 py-0.5 text-sm font-semibold">{demandasCanceladas.length}</span>
           </Button>
         </div>
 
