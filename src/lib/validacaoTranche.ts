@@ -9,6 +9,13 @@ export const TRANCHE_OPCOES = [
 
 export type Tranche = (typeof TRANCHE_OPCOES)[number];
 
+const PERFIS_QUE_ALTERAM_TRANCHE = ["admin", "operador_chefe", "operador"];
+
+/** Administrador, operador chefe e operador alteram a Tranche da OS; consultor só visualiza. */
+export function podeAlterarTranche(perfis: readonly string[]): boolean {
+  return perfis.some((perfil) => PERFIS_QUE_ALTERAM_TRANCHE.includes(perfil));
+}
+
 export type StatusTranche =
   | "sem_prioritario"
   | "divergente"

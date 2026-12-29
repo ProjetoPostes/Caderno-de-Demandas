@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { avaliarTranche } from "./validacaoTranche";
+import { avaliarTranche, podeAlterarTranche } from "./validacaoTranche";
+
+test("administrador, operador chefe e operador alteram a tranche; consultor não", () => {
+  expect(podeAlterarTranche(["admin"])).toBe(true);
+  expect(podeAlterarTranche(["operador_chefe"])).toBe(true);
+  expect(podeAlterarTranche(["operador"])).toBe(true);
+  expect(podeAlterarTranche(["consultor", "operador"])).toBe(true);
+  expect(podeAlterarTranche(["consultor"])).toBe(false);
+  expect(podeAlterarTranche([])).toBe(false);
+});
 
 describe("avaliarTranche", () => {
   test("CPF fora do Prioritário: permite com aviso", () => {

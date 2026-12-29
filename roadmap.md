@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Tranche na análise da OS liberada para operador chefe e operador; consultor só visualiza.
+- [x] Obras e Prioritários sem consulta alternativa: lista, cards, XLSX e opções de filtro só pelas funções, com erro visível.
+
 - [x] Opções de filtro de Localidades e Histórico OS só pela função do banco, sem reserva; SQL testado em banco local.
 - [x] Executar get_filtros_localidades_historico.sql no banco externo; depende do proprietário.
 

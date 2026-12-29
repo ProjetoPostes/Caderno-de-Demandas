@@ -3,7 +3,7 @@ import { beforeEach, expect, mock, test } from "bun:test";
 const paginas: Record<number, unknown> = {};
 type Parametros = { p_pagina: number; p_tamanho: number; p_busca: string | null };
 const rpc = mock(async (_nome: string, params: Parametros) => ({ data: paginas[params.p_pagina], error: null as unknown }));
-const from = mock(() => { throw new Error("a consulta de reserva não deve ser usada"); });
+const from = mock(() => { throw new Error("a tabela não deve ser consultada"); });
 mock.module("@/integrations/supabase/client", () => ({ supabase: { rpc, from } }));
 mock.module("@tanstack/react-query", () => ({ useQuery: (opts: unknown) => opts, useMutation: mock(), useQueryClient: mock() }));
 mock.module("@/contexts/AuthContext", () => ({ useAuth: mock() }));
@@ -48,4 +48,17 @@ test("erro da função não é confundido com lista vazia", async () => {
   rpc.mockImplementationOnce(async () => ({ data: null, error: Object.assign(new Error("permission denied"), { code: "42501" }) }));
   const q = usePrioritarios() as unknown as { queryFn: () => Promise<unknown> };
   await expect(q.queryFn()).rejects.toThrow("permission denied");
+});
+
+test("função ausente vira erro, sem consultar a tabela", async () => {
+  rpc.mockImplementation(async () => ({ data: null, error: { code: "PGRST202", message: "função não encontrada" } }));
+  const q = usePrioritarios() as unknown as { queryFn: () => Promise<unknown> };
+  await expect(q.queryFn()).rejects.toMatchObject({ code: "PGRST202" });
+  await expect(buscarPrioritariosFiltrados()).rejects.toMatchObject({ code: "PGRST202" });
+  expect(from).not.toHaveBeenCalled();
+});
+
+test("exportação incompleta é recusada em vez de sair pela metade", async () => {
+  rpc.mockImplementation(async (_nome: string, params: Parametros) => ({ data: params.p_pagina === 1 ? { rows: [{ id: 1 }], total: 3 } : { rows: [], total: 3 }, error: null }));
+  await expect(buscarPrioritariosFiltrados()).rejects.toThrow("todos os prioritários");
 });

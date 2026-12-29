@@ -40,6 +40,18 @@ test("coluna que a função não devolve falha sem baixar a tabela", async () =>
   expect(from).not.toHaveBeenCalled();
 });
 
+test("Obras e Prioritários também não baixam a tabela quando a função falha ou vem incompleta", async () => {
+  resposta = { data: { status: ["ATIVA"], etapa: ["Projeto"] }, error: null };
+  const r = await buscarValoresColunas({ tabela: "obra", chave: "id_obra", incluirVazios: false }, ["status", "etapa"]);
+  expect(rpc.mock.calls).toEqual([["get_filtros_obras"]]);
+  expect(r.status.map((o) => o.label)).toEqual(["ATIVA"]);
+  resposta = { data: { tranche: ["7ª Tranche"] }, error: null };
+  await expect(buscarValoresColunas({ tabela: "prioritario", chave: "id" }, ["tranche", "decisao"])).rejects.toThrow("decisao");
+  resposta = { data: null, error: { code: "PGRST202", message: "função não encontrada" } };
+  await expect(buscarValoresColunas({ tabela: "obra", chave: "id_obra" }, ["status"])).rejects.toMatchObject({ code: "PGRST202" });
+  expect(from).not.toHaveBeenCalled();
+});
+
 test("municípios falham quando a função falha, sem baixar a tabela", async () => {
   const q = useMunicipiosLocalidade() as unknown as { queryFn: () => Promise<string[]> };
   resposta = { data: null, error: { code: "42501", message: "permission denied" } };

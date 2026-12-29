@@ -42,7 +42,7 @@ import { converterCoordenadas, distanciaMetros, distanciaUcUtm, entradaLocalizac
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
-import { avaliarTranche, TRANCHE_OPCOES, type ResultadoTranche } from "@/lib/validacaoTranche";
+import { avaliarTranche, podeAlterarTranche, TRANCHE_OPCOES, type ResultadoTranche } from "@/lib/validacaoTranche";
 import type { Json } from "@/integrations/supabase/schema";
 import {
   useAnaliseAtual,
@@ -288,7 +288,8 @@ export default function AnaliseSolicitacao() {
   const criteriosAnalise = useCriteriosDaAnalise(analise.data?.id_analise);
   const analistas = useAnalistas();
   const salvar = useSalvarAnalise();
-  const { isAdmin } = useUserRole();
+  const { roles } = useUserRole();
+  const podeEditarTranche = podeAlterarTranche(roles);
   const queryClient = useQueryClient();
   const [trancheEdit, setTrancheEdit] = useState<string | null | undefined>(undefined);
   const [validacaoTranche, setValidacaoTranche] = useState<ResultadoTranche | null>(null);
@@ -648,13 +649,16 @@ useEffect(() => {
         criterios: selecionados,
         concluir,
       });
-      if (trancheAlterada && isAdmin) {
-        const { error: errTranche } = await supabase
+      if (trancheAlterada && podeEditarTranche) {
+        const { data: osAlteradas, error: errTranche } = await supabase
           .from("caderno")
           .update({ tranche: trancheEdit })
-          .eq("id_os", idOs);
+          .eq("id_os", idOs)
+          .select("id_os");
       
         if (errTranche) throw errTranche;
+        // Alteração barrada pelas permissões do banco não devolve erro, só nenhuma linha.
+        if (!osAlteradas?.length) throw new Error("A análise foi salva, mas a tranche não foi alterada: seu perfil não tem permissão para alterar esta OS no banco.");
       
         setTrancheEdit(undefined);
       
@@ -777,7 +781,7 @@ useEffect(() => {
               <div>
                 <Label>Tranche</Label>
               
-                {isAdmin ? (
+                {podeEditarTranche ? (
                   <Select
                     value={trancheAtual ?? NULO}
                     onValueChange={(v) => {

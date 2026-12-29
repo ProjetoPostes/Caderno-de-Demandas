@@ -20,6 +20,14 @@ interface LinhaObra {
   id_obra: number;
 }
 
+/** A lista não completa colunas por fora: a função precisa devolver estas em cada obra. */
+const COLUNAS_DA_FUNCAO = ["qtd_os", "regulada"];
+
+function conferirColunas(rows: readonly object[]): void {
+  const faltando = COLUNAS_DA_FUNCAO.filter((coluna) => rows.some((obra) => (obra as Record<string, unknown>)[coluna] === undefined));
+  if (faltando.length) throw new Error(`A função get_obras_filtradas não devolveu: ${faltando.join(", ")}. Execute o arquivo get_obras_filtradas.sql e tente de novo.`);
+}
+
 /** Uma página do resultado filtrado. */
 export async function listarObrasFiltradas<T extends LinhaObra>(
   params: ParametrosObrasFiltradas,
@@ -34,7 +42,9 @@ export async function listarObrasFiltradas<T extends LinhaObra>(
   if (error) throw error;
   conferirVariasOpcoes(data, filters);
   const resultado = data as Pagina<T> | null;
-  return { rows: resultado?.rows ?? [], total: resultado?.total ?? 0 };
+  if (!resultado || !Array.isArray(resultado.rows)) throw new Error("Resposta inesperada de get_obras_filtradas.");
+  conferirColunas(resultado.rows);
+  return { rows: resultado.rows, total: Number(resultado.total) || 0 };
 }
 
 /** Todas as obras do filtro (exportação), não só a página visível. */

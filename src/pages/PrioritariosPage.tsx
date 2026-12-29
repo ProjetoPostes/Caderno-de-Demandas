@@ -1,7 +1,7 @@
 import { useDebounce } from "@/hooks/useDebounce";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Star, Copy, Save, Loader2, AlertTriangle, CheckCircle2, MapPin, IdCard, ClipboardCheck, StickyNote, Users, SearchCheck, FileText, Download, Ruler } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ import { distanciaPrioritarioEnbpar } from "@/lib/coordenadasPrioritario";
 import { rotaObra } from "@/lib/rotas";
 import { podeEditarCorrecao, validarCorrecao } from "@/lib/prioritarioValidation";
 import { criarCorTranche, corAlocacao, corCoordenadaValidada, corDecisao, canonicalizarDecisao, type CorBadge } from "@/lib/prioritarioCores";
-import { usePrioritarios, useTranchesPrioritario, usePrioritarioOsList, useMunicipiosLocalidade, buscarPrioritariosFiltrados, prepararConsultaPrioritarios } from "@/hooks/useTabelasOperacionais";
+import { usePrioritarios, useTranchesPrioritario, usePrioritarioOsList, useMunicipiosLocalidade, buscarPrioritariosFiltrados } from "@/hooks/useTabelasOperacionais";
 import { classeStatusValidacao, rotuloStatusValidacao, varianteStatusValidacao } from "@/lib/statusValidacao";
 import { prioritarioParaPlanilha } from "@/lib/prioritariosExportacao";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,54 +64,6 @@ type PrioritarioRowExt = Prioritario & {
   municipio?: string | null;
   distancia_enbpar_m?: number | string | null;
 };
-
-// Contagens apenas para exibição (derivadas dos registros existentes)
-// Só é consultado quando a lista não trouxe os totais (função unificada ainda não criada no banco).
-function usePrioritariosKpis(search = "", filters: FiltrosTabela = {}, enabled = true) {
-  const ativos = Object.fromEntries(Object.entries(filters).filter(([, v]) => Array.isArray(v) ? v.length > 0 : !!v));
-  const temMulti = Object.values(ativos).some(Array.isArray);
-  const filtrado = !!search.trim() || Object.keys(ativos).length > 0;
-  return useQuery({
-    queryKey: ["prioritarios-kpis", search, ativos],
-    enabled,
-    placeholderData: (anterior) => anterior,
-    queryFn: async () => {
-      const rapido = temMulti
-        ? { data: null, error: true }
-        : filtrado
-        ? await (supabase.rpc as any)("get_kpis_prioritarios_filtrados", {
-            p_busca: search.trim() || null,
-            p_filtros: ativos,
-            p_num_obra: typeof ativos.obra === "string" ? ativos.obra.trim() || null : null,
-          })
-        : await supabase.rpc("get_kpis_prioritarios");
-      if (!rapido.error && rapido.data) {
-        const r = (Array.isArray(rapido.data) ? rapido.data[0] : rapido.data) as Record<string, unknown> | undefined;
-        if (r) {
-          const n = (v: unknown) => Number(v) || 0;
-          return { total: n(r.total), comTranche: n(r.com_tranche), checkPo: n(r.check_po), impedimento: n(r.impedimento ?? r.com_impedimento) };
-        }
-      }
-      // Reserva enquanto a função do banco não existir: mesmas regras de filtro da lista
-      const criar = filtrado ? await prepararConsultaPrioritarios(search, ativos) : null;
-      if (filtrado && !criar) return { total: 0, comTranche: 0, checkPo: 0, impedimento: 0 };
-      const count = async (fn?: (q: any) => any) => {
-        let q: any = criar ? criar(true) : supabase.from("prioritario").select("id", { count: "exact", head: true });
-        if (fn) q = fn(q);
-        const { count: c, error } = await q;
-        if (error) throw error;
-        return c ?? 0;
-      };
-      const [total, comTranche, checkPo, impedimento] = await Promise.all([
-        count(),
-        count((q) => q.not("tranche", "is", null)),
-        count((q) => q.not("check_po", "is", null).neq("check_po", "")),
-        count((q) => q.not("motivo_impedimento", "is", null).neq("motivo_impedimento", "")),
-      ]);
-      return { total, comTranche, checkPo, impedimento };
-    },
-  });
-}
 
 const copiar = (v?: string | null) => {
   if (!v) return;
@@ -176,13 +128,11 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
   const buscaAtraso = useDebounce(search, 350);
   const filtrosAtraso = useDebounce(filters, 350);
 
-  const { data, isLoading } = usePrioritarios({ page, pageSize: PAGE_SIZE, search: buscaAtraso, sortField, sortDir, filters: filtrosAtraso });
-  // Os cards vêm da mesma seleção da lista; a consulta separada é só reserva.
-  const { data: kpisReserva } = usePrioritariosKpis(buscaAtraso, filtrosAtraso, !!data && !data.kpis);
-  const kpisAtuais = data ? data.kpis ?? kpisReserva : undefined;
-  const ultimosKpis = useRef(kpisAtuais);
-  if (kpisAtuais) ultimosKpis.current = kpisAtuais;
-  const kpis = kpisAtuais ?? ultimosKpis.current;
+  const { data, isLoading, isError: erroLista, error: erroDaLista, refetch: recarregarLista } = usePrioritarios({ page, pageSize: PAGE_SIZE, search: buscaAtraso, sortField, sortDir, filters: filtrosAtraso });
+  // Os cards vêm da mesma resposta da lista; durante a troca de filtro ficam os últimos totais.
+  const ultimosKpis = useRef(data?.kpis);
+  if (data?.kpis) ultimosKpis.current = data.kpis;
+  const kpis = erroLista ? undefined : data?.kpis ?? ultimosKpis.current;
   const { data: tranchesOpcoes } = useTranchesPrioritario();
   const corTranche = useMemo(() => criarCorTranche(tranchesOpcoes ?? []), [tranchesOpcoes]);
   const navigate = useNavigate();
@@ -305,7 +255,6 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
     setSelected(salvo);
     setOriginal(salvo);
     qc.invalidateQueries({ queryKey: ["prioritarios"] });
-    qc.invalidateQueries({ queryKey: ["prioritarios-kpis"] });
     qc.invalidateQueries({ queryKey: ["valores-colunas"] });
     return true;
   };
@@ -350,6 +299,10 @@ export default function PrioritariosPage({ standalone = false }: { standalone?: 
         <Kpi icon={<CheckCircle2 className="h-4 w-4" />} label="Check PO" value={kpis?.checkPo} tone="bg-accent text-accent-foreground" />
         <Kpi icon={<AlertTriangle className="h-4 w-4" />} label="Com impedimento" value={kpis?.impedimento} tone="bg-destructive/10 text-destructive" />
       </div>
+      {erroLista && <div role="alert" className="mb-4 flex items-center gap-2 text-sm text-destructive">
+        Não foi possível carregar os prioritários{erroDaLista?.message ? `: ${erroDaLista.message}` : "."}
+        <Button variant="outline" size="sm" onClick={() => recarregarLista()}>Tentar novamente</Button>
+      </div>}
 
       <SimpleTablePage<PrioritarioRowExt>
         standalone={standalone}

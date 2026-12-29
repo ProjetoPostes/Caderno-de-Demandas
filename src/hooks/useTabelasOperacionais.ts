@@ -1,4 +1,3 @@
-import { normalizarNumeroObra, pareceCpf, trechoCpf, variantesCpf } from "@/lib/normalizacaoBusca";
 import { useMemo } from "react";
 import { buscarFiltrosRpc } from "@/hooks/useValoresColunas";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,8 +10,7 @@ import type { FiltrosTabela } from "@/lib/filtrosMulti";
 import { aplicarFiltroColuna } from "@/lib/valoresColuna";
 import { ordenarPorNomeCliente } from "@/lib/ordenacaoOsObra";
 import {
-  aplicarFiltrosPrioritarios, expressaoClientesDaObra, lerRespostaPrioritarios, parametrosPrioritarios,
-  type ClienteDaObra, type ConsultaPrioritarios, type PaginaPrioritarios,
+  lerRespostaPrioritarios, parametrosPrioritarios, type ConsultaPrioritarios, type PaginaPrioritarios,
 } from "@/lib/filtrosPrioritarios";
 import type { Obra, Localidade, Prioritario, historico_os } from "@/types/database";
 import type {
@@ -204,51 +202,10 @@ export function useDecisoesPrioritario() {
   return useValoresDistintosPrioritario("decisao", "decisao");
 }
 
-export async function prepararConsultaPrioritarios(search = "", filters?: FiltrosTabela) {
-  const { obra, cpf_corrigido: cpfFiltro, ...demaisFiltros } = filters ?? {};
-  const cpfTexto = typeof cpfFiltro === "string" ? cpfFiltro.trim() : "";
-  const obraTexto = typeof obra === "string" ? obra : "";
-  let clientesDaObra: string | null = null;
-  if (obraTexto.trim()) {
-    const registros = await buscarTodos<ClienteDaObra>((head) =>
-      supabase.from("caderno")
-        .select("id_os,id_cliente,cliente:id_cliente(cpf),obra:id_obra!inner(num_obra)", head ? { count: "exact", head: true } : {})
-        .is("deleted_at", null)
-        .eq("obra.num_obra", normalizarNumeroObra(obraTexto))
-        .order("id_os", { ascending: true }));
-    clientesDaObra = expressaoClientesDaObra(registros);
-    if (!clientesDaObra) return null;
-  }
-
-  return (head = false, comContagem = true) => {
-    const opcoes = head ? { count: "exact" as const, head: true } : comContagem ? { count: "exact" as const } : {};
-    let q = supabase.from("prioritario").select("*", opcoes);
-    if (search.trim()) {
-      const s = search.trim();
-      const partes = [`nome.ilike.%${s}%`, `cpf_corrigido.ilike.%${s}%`, `observacao.ilike.%${s}%`];
-      if (pareceCpf(s)) partes.push(`cpf_corrigido.ilike.%${trechoCpf(s)}%`);
-      q = q.or(partes.join(","));
-    }
-    if (cpfTexto) {
-      const vs = variantesCpf(cpfTexto);
-      q = vs.length ? q.in("cpf_corrigido", vs) : q.eq("cpf_corrigido", cpfTexto);
-    }
-    if (clientesDaObra) q = q.or(clientesDaObra);
-    return aplicarFiltrosPrioritarios(q, demaisFiltros);
-  };
-}
-
-function ordenarPrioritarios(q: any, sortField: string, sortDir: SortDir) {
-  return q.order(sortField, { ascending: sortDir === "asc" }).order("id", { ascending: true });
-}
-
-/** Lista, exportação e cards pela mesma seleção no banco; null enquanto a função não existir. */
+/** Lista, exportação e cards pela mesma seleção no banco, sem consulta alternativa: a falha da função aparece na tela. */
 async function chamarPrioritariosFiltrados(consulta: ConsultaPrioritarios) {
   const { data, error } = await supabase.rpc("get_prioritarios_filtrados" as never, parametrosPrioritarios(consulta) as never);
-  if (error) {
-    if (error.code === "PGRST202" || error.code === "42883") return null;
-    throw error;
-  }
+  if (error) throw error;
   const resposta = lerRespostaPrioritarios<Prioritario>(data);
   if (!resposta) throw new Error("Resposta inesperada de get_prioritarios_filtrados.");
   return resposta;
@@ -258,34 +215,21 @@ const TAMANHO_LOTE_EXPORTACAO = 1000;
 
 export async function listarPrioritarios(params: ListParams = {}): Promise<PaginaPrioritarios<Prioritario>> {
   const { page = 1, pageSize = 20, search = "", sortField = "nome", sortDir = "asc", filters } = params;
-  const unificada = await chamarPrioritariosFiltrados({ page, pageSize, search, sortField, sortDir, filters });
-  if (unificada) return unificada;
-  const criarConsulta = await prepararConsultaPrioritarios(search, filters);
-  if (!criarConsulta) return { rows: [], total: 0 };
-  const q = ordenarPrioritarios(criarConsulta(), sortField, sortDir).range((page - 1) * pageSize, page * pageSize - 1);
-  const { data, error, count } = await q;
-  if (error) throw error;
-  return { rows: (data ?? []) as Prioritario[], total: count ?? 0 };
+  return chamarPrioritariosFiltrados({ page, pageSize, search, sortField, sortDir, filters });
 }
 
 /** Busca todas as páginas do resultado filtrado, sem depender da paginação visível. */
 export async function buscarPrioritariosFiltrados(params: ListParams = {}): Promise<Prioritario[]> {
   const { search = "", sortField = "nome", sortDir = "asc", filters } = params;
-  const lote = (page: number) =>
-    chamarPrioritariosFiltrados({ page, pageSize: TAMANHO_LOTE_EXPORTACAO, search, sortField, sortDir, filters });
-  const primeira = await lote(1);
-  if (primeira) {
-    const registros = [...primeira.rows];
-    for (let page = 2; registros.length < primeira.total; page++) {
-      const proxima = await lote(page);
-      if (!proxima?.rows.length) break;
-      registros.push(...proxima.rows);
-    }
-    return registros;
+  const registros = new Map<unknown, Prioritario>();
+  for (let page = 1; ; page++) {
+    const { rows, total } = await chamarPrioritariosFiltrados({ page, pageSize: TAMANHO_LOTE_EXPORTACAO, search, sortField, sortDir, filters });
+    const antes = registros.size;
+    for (const registro of rows) registros.set(registro.id, registro);
+    if (registros.size >= total) break;
+    if (registros.size === antes) throw new Error("Não foi possível carregar todos os prioritários do filtro.");
   }
-  const criarConsulta = await prepararConsultaPrioritarios(search, filters);
-  if (!criarConsulta) return [];
-  return buscarTodos<Prioritario>((head) => ordenarPrioritarios(criarConsulta(head, head), sortField, sortDir));
+  return [...registros.values()];
 }
 
 export function usePrioritarios(params: ListParams = {}) {
@@ -350,27 +294,7 @@ export function usePrioritarioMutations() {
   return { create, update, remove };
 }
 
-// ---------- OBRA: counts and OS list ----------
-export function useObraOsCounts(idObras: number[]) {
-  return useQuery({
-    queryKey: ["obra-os-counts", idObras.slice().sort()],
-    enabled: idObras.length > 0,
-    queryFn: async (): Promise<Record<number, number>> => {
-      const results = await Promise.all(
-        idObras.map(async (id) => {
-          const { count } = await supabase
-            .from("caderno")
-            .select("id_os", { count: "exact", head: true })
-            .is("deleted_at", null)
-            .eq("id_obra", id);
-          return [id, count ?? 0] as const;
-        }),
-      );
-      return Object.fromEntries(results);
-    },
-  });
-}
-
+// ---------- OBRA: OS list ----------
 async function comTxtGerado<T extends { id_os: string }>(lista: T[]): Promise<(T & { txt_gerado: string | null })[]> {
   const mapa = new Map<string, string | null>();
   for (let i = 0; i < lista.length; i += 100) {

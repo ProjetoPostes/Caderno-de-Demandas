@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { buscarTodos } from "@/lib/buscarTodos";
 import { valoresUnicosColuna, FILTRO_NULO, type OpcaoColuna } from "@/lib/valoresColuna";
 
 export interface FonteFiltros {
@@ -9,16 +8,13 @@ export interface FonteFiltros {
   incluirVazios?: boolean;
 }
 
-/** RPCs com SELECT DISTINCT no banco: evitam baixar a tabela inteira. */
+/** As opções vêm somente destas funções (SELECT DISTINCT no banco): sem elas, o erro aparece na tela. */
 const RPC_FILTROS: Record<FonteFiltros["tabela"], string> = {
   obra: "get_filtros_obras",
   prioritario: "get_filtros_prioritarios",
   localidade: "get_filtros_localidades",
   historico_os: "get_filtros_historico_os",
 };
-
-/** Nestas tabelas as opções vêm somente da função: sem ela, o erro aparece na tela. */
-const SOMENTE_FUNCAO: ReadonlySet<FonteFiltros["tabela"]> = new Set(["localidade", "historico_os"]);
 
 export async function buscarFiltrosRpc(nome: string): Promise<Record<string, string[]>> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,14 +35,7 @@ export async function buscarValoresColunas(fonte: FonteFiltros, colunas: string[
   }
   const restantes = colunas.filter(c => !resultado[c]);
   if (!restantes.length) return resultado;
-  if (SOMENTE_FUNCAO.has(fonte.tabela)) {
-    throw new Error(`A função ${rpc} não devolveu as opções de: ${restantes.join(", ")}.`);
-  }
-  const rows = await buscarTodos<Record<string, unknown>>((head) => head
-    ? supabase.from(fonte.tabela).select(fonte.chave, { count: "exact", head: true })
-    : supabase.from(fonte.tabela).select(restantes.join(",")).order(fonte.chave, { ascending: true }));
-  for (const campo of restantes) resultado[campo] = valoresUnicosColuna(rows.map(row => row[campo]), incluirVazios);
-  return resultado;
+  throw new Error(`A função ${rpc} não devolveu as opções de: ${restantes.join(", ")}.`);
 }
 
 export function useValoresColunas(fonte: FonteFiltros | undefined, campos: string[]) {

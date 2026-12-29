@@ -10,12 +10,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useResumoObras } from "@/hooks/useResumoObras";
 import { SimpleTablePage, type SortDir } from "@/components/tables/SimpleTablePage";
-import { useObras, useObraOsCounts, useTranchesCaderno } from "@/hooks/useTabelasOperacionais";
+import { useObras, useTranchesCaderno } from "@/hooks/useTabelasOperacionais";
 import type { ValorFiltro } from "@/lib/filtrosMulti";
 import { listarTodasObrasFiltradas } from "@/lib/obrasFiltradas";
 import { obraParaPlanilha, type ObraExportavel } from "@/lib/obrasExportacao";
-import { faltaRegulada, mesclarRegulada, rotuloRegulada } from "@/lib/obrasRegulada";
-import { carregarRegulada, useObrasRegulada } from "@/hooks/useObrasRegulada";
+import { rotuloRegulada } from "@/lib/obrasRegulada";
 import type { Obra } from "@/types/database";
 
 const PAGE_SIZE = 20;
@@ -40,18 +39,11 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
   const resumo = useResumoObras({ search: buscaAtraso, filters: filtrosAtraso });
   const atualizando = search !== buscaAtraso || filters !== filtrosAtraso || resumo.isFetching;
   const rows = data?.rows ?? [];
-  const idObras = useMemo(() => rows.map((o) => o.id_obra), [rows]);
-  const faltaCampoRegulada = faltaRegulada(rows);
-  const { data: reguladaValores } = useObrasRegulada(faltaCampoRegulada ? idObras : []);
-  const obrasExibidas = useMemo(
-    () => (reguladaValores ? mesclarRegulada(rows, reguladaValores) : rows),
-    [rows, reguladaValores],
+  // Quantidade de OSs e Regulada chegam na própria listagem do banco.
+  const counts = useMemo(
+    () => Object.fromEntries(rows.map((o) => [o.id_obra, Number((o as unknown as { qtd_os: unknown }).qtd_os) || 0])),
+    [rows],
   );
-  const temQtdOs = rows.length > 0 && rows.every((o) => (o as unknown as { qtd_os?: unknown }).qtd_os != null);
-  const { data: countsExtras } = useObraOsCounts(temQtdOs ? [] : idObras);
-  const counts = useMemo(() => temQtdOs
-    ? Object.fromEntries(rows.map((o) => [o.id_obra, Number((o as unknown as { qtd_os: unknown }).qtd_os) || 0]))
-    : countsExtras, [temQtdOs, rows, countsExtras]);
 
   const navigate = useNavigate();
   const [selecionadas, setSelecionadas] = useState<Record<string, string>>({});
@@ -77,12 +69,9 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
         toast.info("Nenhuma obra encontrada com os filtros atuais.");
         return;
       }
-      const obrasComRegulada = faltaRegulada(obras)
-        ? mesclarRegulada(obras, await carregarRegulada(obras.map((o) => o.id_obra)))
-        : obras;
       const { exportToExcel } = await import("@/lib/excelUtils");
       const dataArquivo = new Date().toISOString().slice(0, 10);
-      await exportToExcel(obrasComRegulada.map(obraParaPlanilha), "Obras", `obras_${dataArquivo}.xlsx`);
+      await exportToExcel(obras.map(obraParaPlanilha), "Obras", `obras_${dataArquivo}.xlsx`);
       toast.success(`${obras.length.toLocaleString("pt-BR")} obra(s) exportada(s) com sucesso.`);
     } catch (error) {
       toast.error(`Erro ao exportar: ${error instanceof Error ? error.message : "erro desconhecido"}`);
@@ -99,7 +88,7 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
         subtitle="Tabela de obras"
         icon={<Building2 className="h-4 w-4" />}
         isLoading={isLoading}
-        rows={obrasExibidas}
+        rows={rows}
         total={data?.total ?? 0}
         totalNosFiltros="obras"
         headerActions={
@@ -192,8 +181,8 @@ export default function ObrasPage({ standalone = false }: { standalone?: boolean
           { header: "Status ODS", sortField: "status_ods", className: "text-xs", cell: (o) => <span className="text-xs">{(o as Obra & { status_ods?: string | null }).status_ods ?? "-"}</span> },
           { header: "OSs", className: "text-xs text-center", cell: (o) => (
             <div className="text-center">
-              <Badge variant={(counts?.[o.id_obra] ?? 0) > 0 ? "default" : "outline"} className="text-xs">
-                {counts?.[o.id_obra] ?? 0}
+              <Badge variant={(counts[o.id_obra] ?? 0) > 0 ? "default" : "outline"} className="text-xs">
+                {counts[o.id_obra] ?? 0}
               </Badge>
             </div>
           )},

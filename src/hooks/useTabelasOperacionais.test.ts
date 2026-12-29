@@ -17,7 +17,7 @@ mock.module("@tanstack/react-query", () => ({
 mock.module("@/contexts/AuthContext", () => ({ useAuth: mock() }));
 mock.module("sonner", () => ({ toast: {} }));
 
-const { useObras, useObraOsCounts } = await import("./useTabelasOperacionais");
+const { useObras } = await import("./useTabelasOperacionais");
 // The mocked useQuery exposes its options without mounting a React component.
 function queryOptions<T>(value: unknown) {
   return value as { queryKey: unknown[]; queryFn: () => Promise<T> };
@@ -59,7 +59,7 @@ describe("useObras RPC contract", () => {
   });
 
   test("uses the RPC total rather than the current page length", async () => {
-    const result = { rows: [{ id_obra: 42, num_obra: "123" }], total: 87 };
+    const result = { rows: [{ id_obra: 42, num_obra: "123", qtd_os: 3, regulada: null }], total: 87 };
     rpc.mockResolvedValue({ data: result, error: null });
     expect(await queryOptions(useObras()).queryFn()).toEqual(result);
   });
@@ -85,15 +85,11 @@ describe("useObras RPC contract", () => {
       .rejects.toThrow("get_obras_filtradas.sql");
   });
 
-  test("keeps OS counts independent of the selected tranche and counts only active OSs", async () => {
-    await queryOptions(useObras({ filters: { tranche: "Tranche 01" } })).queryFn();
-    const result = await queryOptions(useObraOsCounts([42])).queryFn();
-    expect(result).toEqual({ 42: 12 });
-    expect(from).toHaveBeenCalledWith("caderno");
-    expect(select).toHaveBeenCalledWith("id_os", { count: "exact", head: true });
-    expect(is).toHaveBeenCalledTimes(1);
-    expect(is).toHaveBeenCalledWith("deleted_at", null);
-    expect(eq).toHaveBeenCalledTimes(1);
-    expect(eq).toHaveBeenCalledWith("id_obra", 42);
+  test("refuses a list without the columns the screen no longer fetches separately", async () => {
+    rpc.mockResolvedValue({ data: { rows: [{ id_obra: 42, num_obra: "123", qtd_os: 3 }], total: 1 }, error: null });
+    await expect(queryOptions(useObras()).queryFn()).rejects.toThrow("regulada");
+    rpc.mockResolvedValue({ data: { total: 1 }, error: null });
+    await expect(queryOptions(useObras()).queryFn()).rejects.toThrow("Resposta inesperada");
+    expect(from).not.toHaveBeenCalled();
   });
 });
