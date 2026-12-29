@@ -151,13 +151,13 @@ export default function MinhasDemandasPage() {
         onDragEnd={() => { setArrastandoId(null); setColunaAlvo(null); }}
         onClick={() => handleOpenDetail(demanda)}
         className={cn(
-          "group cursor-grab active:cursor-grabbing rounded-xl border bg-card p-3 text-card-foreground shadow-sm transition-all hover:shadow-md",
+          "group flex min-h-[140px] cursor-grab flex-col active:cursor-grabbing rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-all hover:shadow-md",
           prazo?.tom === "atrasada" && "border-destructive/40",
           arrastando && "opacity-40 rotate-1",
           isHighlighted && "ring-2 ring-primary ring-offset-2 animate-pulse"
         )}
       >
-        <div className="flex items-start gap-2">
+        <div className="flex flex-1 items-start gap-2">
           <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1">
@@ -175,14 +175,14 @@ export default function MinhasDemandasPage() {
             {demanda.descricao && (
               <p className="line-clamp-2 text-xs text-muted-foreground">{demanda.descricao}</p>
             )}
-            <div className="flex items-center justify-between gap-2 pt-1.5">
+            <div className="mt-auto flex items-center justify-between gap-2 pt-3">
               <div className="flex min-w-0 items-center gap-2">
                 {remetente && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Avatar className="h-7 w-7 shrink-0 border border-border">
+                      <Avatar className="h-10 w-10 shrink-0 border border-border">
                         <AvatarImage src={remetente.avatarUrl} alt={remetente.nome} className="object-cover" />
-                        <AvatarFallback className="bg-secondary text-[10px] font-semibold text-secondary-foreground">
+                        <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
                           {iniciais(remetente.nome)}
                         </AvatarFallback>
                       </Avatar>
@@ -191,7 +191,7 @@ export default function MinhasDemandasPage() {
                   </Tooltip>
                 )}
                 <div className="min-w-0">
-                  {remetente && <p className="truncate text-[11px] font-medium leading-tight">{remetente.nome}</p>}
+                  {remetente && <p className="truncate text-xs font-medium leading-tight">{remetente.nome}</p>}
                   <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Clock className="h-3 w-3" />
                     {format(new Date(demanda.created_at), "dd/MM", { locale: ptBR })}
