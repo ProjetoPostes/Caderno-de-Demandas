@@ -1,21 +1,21 @@
 import { useMemo, useState } from "react";
 import { RefreshCw, Gauge, Network, Users, Wallet } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardQuantitativos } from "@/hooks/useDashboardQuantitativos";
 import { useTranchesCaderno } from "@/hooks/useTabelasOperacionais";
-import { resumoDashboard, type QuantitativoDashboard } from "@/lib/dashboardObras";
+import { dadosGraficoVR, larguraBarraVR, resumoDashboard, type QuantitativoDashboard } from "@/lib/dashboardObras";
 import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 const fmtNum = (n: number, d = 2) => n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPct = (r: number) => `${fmtNum(r * 100)}%`;
-const fmtEixo = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
-const curto = (u: string) => (u.length > 28 ? u.slice(0, 26) + "…" : u);
+const fmtInt = (n: number) => fmtNum(n, 0);
+const fmtPct1 = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 function Kpi({ titulo, valor, sub, icon: Icon, progresso }: { titulo: string; valor: string; sub: string; icon: any; progresso?: number }) {
   return (
@@ -28,6 +28,64 @@ function Kpi({ titulo, valor, sub, icon: Icon, progresso }: { titulo: string; va
         <div className="text-2xl font-bold">{valor}</div>
         {progresso !== undefined && <Progress value={Math.min(100, progresso * 100)} className="h-2" />}
         <div className="text-xs text-muted-foreground">{sub}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
+
+function GraficoVR({ linhas }: { linhas: QuantitativoDashboard[] }) {
+  const [modo, setModo] = useState<"valor" | "percentual">("valor");
+  const dados = useMemo(() => dadosGraficoVR(linhas), [linhas]);
+  const maximo = Math.max(0, ...dados.flatMap((d) => [d.previsto, d.executado]));
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+        <CardTitle className="text-base">VR previsto x executado</CardTitle>
+        <ToggleGroup
+          type="single"
+          value={modo}
+          onValueChange={(valor) => valor && setModo(valor as "valor" | "percentual")}
+          aria-label="Modo de visualização"
+          className="w-fit rounded-lg border bg-muted p-1"
+        >
+          <ToggleGroupItem value="valor" className="h-8 border-0 px-3 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Valor (VR)</ToggleGroupItem>
+          <ToggleGroupItem value="percentual" className="h-8 border-0 px-3 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Percentual (%)</ToggleGroupItem>
+        </ToggleGroup>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {dados.map((d) => {
+            const valor = modo === "valor" ? `${fmtInt(d.previsto)} / ${fmtInt(d.executado)}` : fmtPct1(d.percentual);
+            return (
+              <div
+                key={d.unidade}
+                role="group"
+                aria-label={`${d.unidade}: ${valor}`}
+                className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:gap-3 lg:grid-cols-[220px_minmax(0,1fr)_150px]"
+              >
+                <div className="break-words text-right text-xs text-muted-foreground">{d.unidade}</div>
+                {modo === "valor" ? (
+                  <div className="space-y-1" title={`Previsto: ${fmtInt(d.previsto)} · Executado: ${fmtInt(d.executado)}`}>
+                    <div className="h-3 rounded-sm bg-muted-foreground" style={{ width: `${larguraBarraVR(d.previsto, maximo)}%` }} />
+                    <div className="h-3 rounded-sm bg-primary" style={{ width: `${larguraBarraVR(d.executado, maximo)}%` }} />
+                  </div>
+                ) : (
+                  <div className="h-4 overflow-hidden rounded-sm bg-muted" title={`Executado sobre o previsto: ${fmtPct1(d.percentual)}`}>
+                    <div className="h-full rounded-sm bg-primary" style={{ width: `${larguraBarraVR(d.percentual, 100)}%` }} />
+                  </div>
+                )}
+                <div className="whitespace-nowrap text-right text-[11px] text-muted-foreground">{valor}</div>
+              </div>
+            );
+          })}
+          {dados.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Sem dados</p>}
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-xs text-muted-foreground">
+          {modo === "valor" && <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-[2px] bg-muted-foreground" />Previsto</span>}
+          <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-[2px] bg-primary" />{modo === "valor" ? "Executado" : "Executado sobre o previsto"}</span>
+        </div>
       </CardContent>
     </Card>
   );
@@ -91,12 +149,6 @@ export default function DashboardObras() {
   const { data: tranches } = useTranchesCaderno();
   const { data = [], isLoading, error, refetch, isFetching } = useDashboardQuantitativos(tranche === "todas" ? null : tranche);
   const r = useMemo(() => resumoDashboard(data), [data]);
-  const chart = data.map((l) => ({
-    nome: curto(l.unidade),
-    // Escala logarítmica não aceita zero ou valores negativos; a tabela mantém os valores originais.
-    Previsto: l.vr_previsto > 0 ? l.vr_previsto : null,
-    Executado: l.vr_executado > 0 ? l.vr_executado : null,
-  }));
 
   return (
     <div className="p-6 space-y-6">
@@ -136,25 +188,7 @@ export default function DashboardObras() {
             <Kpi titulo="VR executado / previsto" valor={fmtNum(r.vrExecutado)} sub={`de ${fmtNum(r.vrPrevisto)} · saldo ${fmtNum(r.vrPrevisto - r.vrExecutado)}`} icon={Wallet} />
           </div>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">VR previsto x executado</CardTitle>
-              <p className="text-xs text-muted-foreground">Escala logarítmica · valores reais no detalhe</p>
-            </CardHeader>
-            <CardContent className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chart}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="nome" tick={{ fontSize: 10 }} interval={0} angle={-20} textAnchor="end" height={70} />
-                  <YAxis scale="log" domain={[1, "auto"]} tick={{ fontSize: 10 }} tickFormatter={fmtEixo} width={64} />
-                  <Tooltip formatter={(v: number) => fmtNum(v)} />
-                  <Legend />
-                  <Bar dataKey="Previsto" fill="hsl(var(--muted-foreground))" />
-                  <Bar dataKey="Executado" fill="hsl(var(--primary))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+          <GraficoVR linhas={data} />
 
           <Tabela titulo="Redes" linhas={r.redes} />
           <Tabela titulo="Consumidor" linhas={r.consumidor} />

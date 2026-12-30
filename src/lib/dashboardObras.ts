@@ -49,3 +49,28 @@ export function resumoDashboard(linhas: QuantitativoDashboard[]) {
     avancoConsumidor: avancoFisico(consumidor),
   };
 }
+
+export interface ItemGraficoVR {
+  unidade: string;
+  previsto: number;
+  executado: number;
+  percentual: number;
+}
+
+/** Ordena pelo maior VR previsto e calcula o percentual de cada unidade. */
+export function dadosGraficoVR(linhas: QuantitativoDashboard[]): ItemGraficoVR[] {
+  return linhas
+    .map((l) => ({
+      unidade: l.unidade,
+      previsto: l.vr_previsto,
+      executado: l.vr_executado,
+      percentual: l.vr_previsto > 0 ? (l.vr_executado / l.vr_previsto) * 100 : 0,
+    }))
+    .sort((a, b) => b.previsto - a.previsto || a.unidade.localeCompare(b.unidade, "pt-BR"));
+}
+
+/** Mantém valores positivos pequenos visíveis e limita a barra à área disponível. */
+export function larguraBarraVR(valor: number, maximo: number): number {
+  if (valor <= 0 || maximo <= 0) return 0;
+  return Math.min(100, Math.max(0.5, (valor / maximo) * 100));
+}
