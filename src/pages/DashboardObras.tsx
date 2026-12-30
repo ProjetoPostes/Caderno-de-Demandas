@@ -14,6 +14,7 @@ import { mensagemErroSegura } from "@/lib/mensagemErro";
 
 const fmtNum = (n: number, d = 2) => n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPct = (r: number) => `${fmtNum(r * 100)}%`;
+const fmtEixo = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
 const curto = (u: string) => (u.length > 28 ? u.slice(0, 26) + "…" : u);
 
 function Kpi({ titulo, valor, sub, icon: Icon, progresso }: { titulo: string; valor: string; sub: string; icon: any; progresso?: number }) {
@@ -90,7 +91,12 @@ export default function DashboardObras() {
   const { data: tranches } = useTranchesCaderno();
   const { data = [], isLoading, error, refetch, isFetching } = useDashboardQuantitativos(tranche === "todas" ? null : tranche);
   const r = useMemo(() => resumoDashboard(data), [data]);
-  const chart = data.map((l) => ({ nome: curto(l.unidade), Previsto: l.vr_previsto, Executado: l.vr_executado }));
+  const chart = data.map((l) => ({
+    nome: curto(l.unidade),
+    // Escala logarítmica não aceita zero ou valores negativos; a tabela mantém os valores originais.
+    Previsto: l.vr_previsto > 0 ? l.vr_previsto : null,
+    Executado: l.vr_executado > 0 ? l.vr_executado : null,
+  }));
 
   return (
     <div className="p-6 space-y-6">
@@ -131,13 +137,16 @@ export default function DashboardObras() {
           </div>
 
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">VR previsto x executado</CardTitle></CardHeader>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">VR previsto x executado</CardTitle>
+              <p className="text-xs text-muted-foreground">Escala logarítmica · valores reais no detalhe</p>
+            </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chart}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis dataKey="nome" tick={{ fontSize: 10 }} interval={0} angle={-20} textAnchor="end" height={70} />
-                  <YAxis tick={{ fontSize: 10 }} />
+                  <YAxis scale="log" domain={[1, "auto"]} tick={{ fontSize: 10 }} tickFormatter={fmtEixo} width={64} />
                   <Tooltip formatter={(v: number) => fmtNum(v)} />
                   <Legend />
                   <Bar dataKey="Previsto" fill="hsl(var(--muted-foreground))" />
