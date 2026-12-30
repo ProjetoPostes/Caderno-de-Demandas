@@ -1,3 +1,73 @@
+import { normalizarNumeroObra } from "./normalizacaoBusca";
+
+export type ModoListaDemanda = "nenhum" | "os" | "obra";
+
+/** Valida e normaliza lista colada (uma por linha ou separada por vírgula/ponto e vírgula/espaço). */
+export function parsearListaDemanda(
+  texto: string,
+  tipo: "os" | "obra",
+): { validos: string[]; invalidos: string[] } {
+  const tokens = texto.split(/[\r\n,;\t\s]+/).map((s) => s.trim()).filter(Boolean);
+  const validos = new Set<string>();
+  const invalidos = new Set<string>();
+  for (const token of tokens) {
+    if (!/^\d+$/.test(token)) {
+      invalidos.add(token);
+      continue;
+    }
+    const normalizado = normalizarNumeroObra(token);
+    const numero = Number(normalizado);
+    if (!Number.isSafeInteger(numero) || numero <= 0) {
+      invalidos.add(token);
+      continue;
+    }
+    validos.add(tipo === "os" ? String(numero) : normalizado);
+  }
+  return { validos: [...validos], invalidos: [...invalidos] };
+}
+
+/** Monta o título padrão quando o usuário deixa o título em branco. */
+export function montarTituloDemanda(tipo: "os" | "obra", itens: string[]): string {
+  const label = tipo === "os" ? "OS" : "Obra";
+  const preview = itens.slice(0, 5).join(", ");
+  const sufixo = itens.length > 5 ? ` e mais ${itens.length - 5}` : "";
+  return `Tratativa de ${label}: ${preview}${sufixo}`;
+}
+
+/** Grava a descrição no mesmo formato de Enviar para Tratativa, compatível com conclusão e Envio de carta. */
+export function montarDescricaoDemanda(
+  modo: ModoListaDemanda,
+  itens: string[],
+  observacao?: string | null,
+): string | null {
+  const obs = observacao?.trim() ?? "";
+  if (modo === "nenhum" || itens.length === 0) return obs || null;
+  const label = modo === "os" ? "OSs" : "Obras";
+  const base = `**${label} para tratativa:**\n${itens.join(", ")}`;
+  return obs ? `${base}\n\n**Observação:**\n${obs}` : base;
+}
+
+/** Reabre uma descrição estruturada para edição sem perder os itens nem a observação. */
+export function extrairEdicaoDemanda(descricao: string | null | undefined): {
+  modo: ModoListaDemanda;
+  listaTexto: string;
+  observacao: string;
+} {
+  const texto = descricao ?? "";
+  const matchOs = texto.match(/^\*{0,2}OSs? para tratativa:\*{0,2}\s*([^\n]+)/i);
+  const matchObra = texto.match(/^\*{0,2}Obras? para tratativa:\*{0,2}\s*([^\n]+)/i);
+  const match = matchOs ?? matchObra;
+  if (!match) return { modo: "nenhum", listaTexto: "", observacao: texto };
+  const modo: ModoListaDemanda = matchOs ? "os" : "obra";
+  const itens = match[1].split(",").map((s) => s.trim()).filter(Boolean);
+  const obsMatch = texto.match(/\*{0,2}Observação:\*{0,2}\s*\n?([\s\S]*)$/i);
+  return {
+    modo,
+    listaTexto: itens.join("\n"),
+    observacao: obsMatch ? obsMatch[1].trim() : "",
+  };
+}
+
 /** Números de obra listados em "**Obras para tratativa:**". */
 export const extractNumObras = (descricao: string): string[] => {
   const match = descricao.match(/\*{0,2}Obras? para tratativa:\*{0,2}\s*([^\n]+)/i);

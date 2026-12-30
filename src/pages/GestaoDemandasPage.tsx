@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useDemandas } from "@/hooks/useDemandas";
+import { useDemandas, TIPOS_DEMANDA, TIPOS_CARTA } from "@/hooks/useDemandas";
 import { useOperadores } from "@/hooks/useOperadores";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,11 +21,18 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Label } from "@/components/ui/label";
 import { createNotification } from "@/hooks/useNotifications";
-
-import { toast } from "sonner";
+import {
+  extrairEdicaoDemanda,
+  montarDescricaoDemanda,
+  montarTituloDemanda,
+  parsearListaDemanda,
+  type ModoListaDemanda,
+} from "@/lib/demandaObras";
 
 const formSchema = z.object({
-  titulo: z.string().min(1, "Título é obrigatório"),
+  titulo: z.string().optional(),
+  modo_lista: z.enum(["nenhum", "os", "obra"]).default("nenhum"),
+  lista_itens: z.string().optional(),
   descricao: z.string().optional(),
   tipo: z.string().min(1, "Tipo é obrigatório"),
   tipo_demanda: z.string().min(1, "Tipo de demanda é obrigatório"),
@@ -33,14 +40,38 @@ const formSchema = z.object({
   prioridade: z.string().default("Normal"),
   prazo_execucao: z.string().optional(),
   operador_id: z.string().optional(),
-}).refine((data) => {
-  if (data.tipo_demanda === "Envio de carta") {
-    return !!data.tipo_carta && data.tipo_carta.length > 0;
+}).superRefine((data, ctx) => {
+  if (data.tipo_demanda === "Envio de carta" && (!data.tipo_carta || data.tipo_carta.length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Tipo de carta é obrigatório para envio de carta",
+      path: ["tipo_carta"],
+    });
   }
-  return true;
-}, {
-  message: "Tipo de carta é obrigatório para envio de carta",
-  path: ["tipo_carta"],
+  if (data.modo_lista === "nenhum") {
+    if (!data.titulo?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Título é obrigatório",
+        path: ["titulo"],
+      });
+    }
+    return;
+  }
+  const { validos, invalidos } = parsearListaDemanda(data.lista_itens ?? "", data.modo_lista);
+  if (validos.length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: data.modo_lista === "os" ? "Informe ao menos uma OS válida" : "Informe ao menos uma obra válida",
+      path: ["lista_itens"],
+    });
+  } else if (invalidos.length > 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Valores inválidos encontrados: ${invalidos.slice(0, 5).join(", ")}${invalidos.length > 5 ? ` e mais ${invalidos.length - 5}` : ""}`,
+      path: ["lista_itens"],
+    });
+  }
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -68,6 +99,8 @@ export default function GestaoDemandasPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       titulo: "",
+      modo_lista: "nenhum",
+      lista_itens: "",
       descricao: "",
       tipo: "",
       tipo_demanda: "Análise",
@@ -79,25 +112,38 @@ export default function GestaoDemandasPage() {
   });
 
   const tipoDemandaWatch = form.watch("tipo_demanda");
+  const modoListaWatch = form.watch("modo_lista");
+  const listaItensWatch = form.watch("lista_itens") ?? "";
+  const resumoLista = useMemo(() => {
+    if (modoListaWatch === "nenhum") return { validos: [] as string[], invalidos: [] as string[] };
+    return parsearListaDemanda(listaItensWatch, modoListaWatch);
+  }, [modoListaWatch, listaItensWatch]);
 
   const onSubmit = async (data: FormData) => {
-
+    const itensValidos =
+      data.modo_lista === "nenhum"
+        ? []
+        : parsearListaDemanda(data.lista_itens ?? "", data.modo_lista).validos;
+    const tituloFinal =
+      data.titulo?.trim() ||
+      (data.modo_lista !== "nenhum" ? montarTituloDemanda(data.modo_lista, itensValidos) : "");
+    const descricaoFinal = montarDescricaoDemanda(data.modo_lista, itensValidos, data.descricao);
 
     if (editingDemanda) {
       updateDemanda({
         id: editingDemanda.id,
-        titulo: data.titulo,
+        titulo: tituloFinal,
         tipo: data.tipo,
         tipo_demanda: data.tipo_demanda,
         tipo_carta: data.tipo_demanda === "Envio de carta" ? (data.tipo_carta || null) : null,
         prioridade: data.prioridade,
-        descricao: data.descricao || null,
+        descricao: descricaoFinal,
         operador_id: data.operador_id || null,
         prazo_execucao: data.prazo_execucao || null,
       });
     } else {
       createDemanda({
-        titulo: data.titulo,
+        titulo: tituloFinal,
         tipo: data.tipo,
         tipo_demanda: data.tipo_demanda,
         tipo_carta: data.tipo_demanda === "Envio de carta" ? (data.tipo_carta || null) : null,
@@ -105,7 +151,7 @@ export default function GestaoDemandasPage() {
         status: "Pendente",
         operador_id: data.operador_id || null,
         prazo_execucao: data.prazo_execucao || null,
-        descricao: data.descricao || null,
+        descricao: descricaoFinal,
       });
       
       // Send notification to assigned operator
@@ -114,9 +160,9 @@ export default function GestaoDemandasPage() {
           await createNotification({
             userId: data.operador_id,
             title: "Nova Demanda Atribuída",
-            message: `Você recebeu uma nova demanda: ${data.titulo}`,
+            message: `Você recebeu uma nova demanda: ${tituloFinal}`,
             type: "demanda",
-            data: { titulo: data.titulo, tipo: data.tipo, prioridade: data.prioridade },
+            data: { titulo: tituloFinal, tipo: data.tipo, prioridade: data.prioridade },
           });
         } catch (error) {
           console.error("Error sending notification:", error);
@@ -130,9 +176,12 @@ export default function GestaoDemandasPage() {
 
   const handleEdit = (demanda: Demanda) => {
     setEditingDemanda(demanda);
+    const edicao = extrairEdicaoDemanda(demanda.descricao);
     form.reset({
       titulo: demanda.titulo,
-      descricao: demanda.descricao ?? "",
+      modo_lista: edicao.modo,
+      lista_itens: edicao.listaTexto,
+      descricao: edicao.observacao,
       tipo: demanda.tipo,
       tipo_demanda: demanda.tipo_demanda ?? "Análise",
       tipo_carta: demanda.tipo_carta ?? "",
@@ -156,7 +205,18 @@ export default function GestaoDemandasPage() {
 
   const openNewDialog = () => {
     setEditingDemanda(null);
-    form.reset();
+    form.reset({
+      titulo: "",
+      modo_lista: "nenhum",
+      lista_itens: "",
+      descricao: "",
+      tipo: "",
+      tipo_demanda: "Análise",
+      tipo_carta: "",
+      prioridade: "Normal",
+      prazo_execucao: "",
+      operador_id: "",
+    });
     setDialogOpen(true);
   };
 
@@ -214,7 +274,7 @@ export default function GestaoDemandasPage() {
                 Nova Demanda
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{editingDemanda ? "Editar Demanda" : "Nova Demanda"}</DialogTitle>
                 <DialogDescription>
@@ -225,12 +285,96 @@ export default function GestaoDemandasPage() {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   <FormField
                     control={form.control}
+                    name="modo_lista"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Enviar itens</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={(val: ModoListaDemanda) => {
+                            field.onChange(val);
+                            if (val === "nenhum") {
+                              form.setValue("lista_itens", "");
+                            } else if (!form.getValues("tipo")) {
+                              form.setValue("tipo", "Caderno");
+                            }
+                          }}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="nenhum">Sem lista (descrição livre)</SelectItem>
+                            <SelectItem value="os">Lista de OSs</SelectItem>
+                            <SelectItem value="obra">Lista de Obras</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {modoListaWatch !== "nenhum" && (
+                    <FormField
+                      control={form.control}
+                      name="lista_itens"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            {modoListaWatch === "os" ? "OSs (uma por linha)" : "Obras (uma por linha)"}
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              rows={4}
+                              placeholder={
+                                modoListaWatch === "os"
+                                  ? "Cole os números das OSs, um abaixo do outro"
+                                  : "Cole os números das obras, um abaixo do outro"
+                              }
+                            />
+                          </FormControl>
+                          {listaItensWatch.trim().length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <Badge variant="secondary">
+                                {resumoLista.validos.length}{" "}
+                                {modoListaWatch === "os"
+                                  ? resumoLista.validos.length === 1 ? "OS válida" : "OSs válidas"
+                                  : resumoLista.validos.length === 1 ? "obra válida" : "obras válidas"}
+                              </Badge>
+                              {resumoLista.invalidos.length > 0 && (
+                                <Badge variant="destructive">
+                                  {resumoLista.invalidos.length}{" "}
+                                  {resumoLista.invalidos.length === 1 ? "inválido" : "inválidos"}:{" "}
+                                  {resumoLista.invalidos.slice(0, 3).join(", ")}
+                                  {resumoLista.invalidos.length > 3 ? ` (+${resumoLista.invalidos.length - 3})` : ""}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  <FormField
+                    control={form.control}
                     name="titulo"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Título</FormLabel>
+                        <FormLabel>
+                          {modoListaWatch === "nenhum" ? "Título" : "Título (opcional)"}
+                        </FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input
+                            {...field}
+                            placeholder={
+                              modoListaWatch === "nenhum"
+                                ? undefined
+                                : "Deixe em branco para gerar automaticamente"
+                            }
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -241,7 +385,9 @@ export default function GestaoDemandasPage() {
                     name="descricao"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Descrição</FormLabel>
+                        <FormLabel>
+                          {modoListaWatch === "nenhum" ? "Descrição" : "Observação (opcional)"}
+                        </FormLabel>
                         <FormControl>
                           <Textarea {...field} />
                         </FormControl>
@@ -290,8 +436,9 @@ export default function GestaoDemandasPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Envio de carta">Envio de carta</SelectItem>
-                              <SelectItem value="Análise">Análise</SelectItem>
+                              {TIPOS_DEMANDA.map((t) => (
+                                <SelectItem key={t} value={t}>{t}</SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -313,7 +460,7 @@ export default function GestaoDemandasPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {["Futuro Pleito", "Sem casa", "Sem documento de posse", "Sem critério", "Orçamento", "Suspensão de Obra", "Retomada de Obra"].map((t) => (
+                              {TIPOS_CARTA.map((t) => (
                                 <SelectItem key={t} value={t}>{t}</SelectItem>
                               ))}
                             </SelectContent>
