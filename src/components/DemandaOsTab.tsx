@@ -14,7 +14,7 @@ import { mensagemErroSegura } from "@/lib/mensagemErro";
 import { cn } from "@/lib/utils";
 
 interface OsDetalhe {
-  id_os: number | null;
+  id_os: string | null;
   num_os: number;
   id_obra: number | null;
   num_obra: string | null;
@@ -63,10 +63,12 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
           .order("num_os", { ascending: true });
         if (err) throw err;
         for (const row of (data ?? []) as any[]) {
+          const idOsTexto = row.id_os != null ? String(row.id_os).trim() : "";
+          const idObraNum = row.obra?.id_obra != null ? Number(row.obra.id_obra) : NaN;
           encontrados.push({
-            id_os: row.id_os != null ? Number(row.id_os) : null,
+            id_os: idOsTexto ? idOsTexto : null,
             num_os: Number(row.num_os),
-            id_obra: row.obra?.id_obra != null ? Number(row.obra.id_obra) : null,
+            id_obra: Number.isFinite(idObraNum) ? idObraNum : null,
             num_obra: row.obra?.num_obra != null ? String(row.obra.num_obra) : null,
             cliente: row.cliente?.nome ?? null,
             tipo_carta_enviada: row.tipo_carta_enviada ?? null,
@@ -93,8 +95,9 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
           .order("num_obra", { ascending: true });
         if (err) throw err;
         for (const row of (data ?? []) as any[]) {
+          const idObraNum = row.id_obra != null ? Number(row.id_obra) : NaN;
           encontrados.push({
-            id_obra: row.id_obra != null ? Number(row.id_obra) : null,
+            id_obra: Number.isFinite(idObraNum) ? idObraNum : null,
             num_obra: String(row.num_obra ?? ""),
             status: row.status ?? null,
             analise_obra: row.analise_obra ?? null,
