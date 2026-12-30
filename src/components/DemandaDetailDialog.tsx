@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyableInput } from "@/components/CopyableInput";
 import { DemandaOsTab } from "@/components/DemandaOsTab";
 import { Demanda } from "@/types/database";
-import { exigeSelecaoOs, extractNumObras, ossSelecionaveisDemanda } from "@/lib/demandaObras";
+import { exigeSelecaoOs, obrasVinculadasDemanda, ossVinculadasDemanda } from "@/lib/demandaObras";
 import { format, isPast, isToday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar, Clock, User, AlertTriangle, Trash2 } from "lucide-react";
@@ -26,6 +26,8 @@ interface DemandaDetailDialogProps {
   /** If true, the parent handles confirmation — skip internal AlertDialog */
   skipConfirmation?: boolean;
   remetente?: { nome: string; avatarUrl?: string };
+  abaInicial?: "detalhes" | "oss";
+  onAbaChange?: (aba: "detalhes" | "oss") => void;
 }
 
 const PRIORIDADE_COLORS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -42,43 +44,56 @@ const STATUS_COLORS: Record<string, "default" | "secondary" | "destructive" | "o
   "Cancelada": "destructive",
 };
 
-export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChange, skipConfirmation = false, remetente }: DemandaDetailDialogProps) {
+export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChange, skipConfirmation = false, remetente, abaInicial = "detalhes", onAbaChange }: DemandaDetailDialogProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
-  const [abaAtiva, setAbaAtiva] = useState<"detalhes" | "oss">("detalhes");
+  const [abaAtiva, setAbaAtiva] = useState<"detalhes" | "oss">(abaInicial);
 
-  const ossDaDemanda = useMemo(() => (demanda ? ossSelecionaveisDemanda(demanda) : []), [demanda]);
-  const mostrarAbaOs = useMemo(() => (demanda ? exigeSelecaoOs(demanda) : false), [demanda]);
+  const ossDaDemanda = useMemo(() => (demanda ? ossVinculadasDemanda(demanda) : []), [demanda]);
+  const obrasDaDemanda = useMemo(() => (demanda ? obrasVinculadasDemanda(demanda) : []), [demanda]);
+  const exigirSelecao = useMemo(() => (demanda ? exigeSelecaoOs(demanda) : false), [demanda]);
+  const mostrarAbaItens = ossDaDemanda.length > 0 || obrasDaDemanda.length > 0;
   const [ossSelecionadas, setOssSelecionadas] = useState<number[]>([]);
 
   useEffect(() => {
     if (open && demanda) {
-      setAbaAtiva("detalhes");
+      setAbaAtiva(mostrarAbaItens ? abaInicial : "detalhes");
       setOssSelecionadas(ossDaDemanda);
     }
-  }, [open, demanda?.id, ossDaDemanda]);
+  }, [open, demanda?.id, ossDaDemanda, abaInicial, mostrarAbaItens]);
 
   if (!demanda) return null;
 
   const prazoDate = demanda.prazo_execucao ? new Date(demanda.prazo_execucao) : null;
   const isAtrasada = prazoDate && isPast(prazoDate) && !isToday(prazoDate) && demanda.status !== "Concluída" && demanda.status !== "Cancelada";
-  const concluirBloqueado = mostrarAbaOs && demanda.status !== "Concluída" && ossSelecionadas.length === 0;
+  const concluirBloqueado = exigirSelecao && demanda.status !== "Concluída" && ossSelecionadas.length === 0;
 
   const obrasTexto = (() => {
     const partes: string[] = [];
-    const obras = Array.from(new Set([...extractNumObras(demanda.descricao ?? ""), ...(demanda.num_obra ? [String(demanda.num_obra)] : [])]));
-    if (obras.length > 0) partes.push(obras.length === 1 ? `Obra ${obras[0]}` : `${obras.length} obras (${obras.slice(0, 2).join(", ")}${obras.length > 2 ? "..." : ""})`);
+    if (obrasDaDemanda.length > 0) partes.push(obrasDaDemanda.length === 1 ? `Obra ${obrasDaDemanda[0]}` : `${obrasDaDemanda.length} obras (${obrasDaDemanda.slice(0, 2).join(", ")}${obrasDaDemanda.length > 2 ? "..." : ""})`);
     if (ossDaDemanda.length > 0) partes.push(ossDaDemanda.length === 1 ? `OS ${ossDaDemanda[0]}` : `${ossDaDemanda.length} OSs`);
     else if (demanda.num_os) partes.push(`OS ${demanda.num_os}`);
     return partes.join(" · ") || "Não informado";
   })();
 
+  const tituloAbaItens = (() => {
+    if (exigirSelecao) return `OSs (${ossSelecionadas.length}/${ossDaDemanda.length})`;
+    if (ossDaDemanda.length > 0 && obrasDaDemanda.length > 0) return `OSs e Obras (${ossDaDemanda.length + obrasDaDemanda.length})`;
+    if (obrasDaDemanda.length > 0) return `Obras (${obrasDaDemanda.length})`;
+    return `OSs (${ossDaDemanda.length})`;
+  })();
+
+  const trocarAba = (novaAba: "detalhes" | "oss") => {
+    setAbaAtiva(novaAba);
+    onAbaChange?.(novaAba);
+  };
+
   const handleStatusSelect = (value: string) => {
     if (value === "Concluída" && concluirBloqueado) {
-      setAbaAtiva("oss");
+      trocarAba("oss");
       return;
     }
-    const selecionadasParaEnviar = mostrarAbaOs && value === "Concluída" ? ossSelecionadas : undefined;
+    const selecionadasParaEnviar = exigirSelecao && value === "Concluída" ? ossSelecionadas : undefined;
     if (skipConfirmation) {
       onStatusChange(demanda.id, value, selecionadasParaEnviar);
     } else {
@@ -89,7 +104,7 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
 
   const handleConfirmStatus = () => {
     if (pendingStatus) {
-      const selecionadasParaEnviar = mostrarAbaOs && pendingStatus === "Concluída" ? ossSelecionadas : undefined;
+      const selecionadasParaEnviar = exigirSelecao && pendingStatus === "Concluída" ? ossSelecionadas : undefined;
       onStatusChange(demanda.id, pendingStatus, selecionadasParaEnviar);
     }
     setConfirmOpen(false);
@@ -189,13 +204,11 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
               </div>
             )}
 
-            {mostrarAbaOs ? (
-              <Tabs value={abaAtiva} onValueChange={(v) => setAbaAtiva(v as "detalhes" | "oss")}>
+            {mostrarAbaItens ? (
+              <Tabs value={abaAtiva} onValueChange={(v) => trocarAba(v as "detalhes" | "oss")}>
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="detalhes">Detalhes</TabsTrigger>
-                  <TabsTrigger value="oss">
-                    OSs ({ossSelecionadas.length}/{ossDaDemanda.length})
-                  </TabsTrigger>
+                  <TabsTrigger value="oss">{tituloAbaItens}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="detalhes" className="mt-4">
                   {detalhesConteudo}
@@ -203,6 +216,8 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                 <TabsContent value="oss" className="mt-4">
                   <DemandaOsTab
                     numos={ossDaDemanda}
+                    numObras={obrasDaDemanda}
+                    permitirSelecao={exigirSelecao}
                     selecionadas={ossSelecionadas}
                     onChange={setOssSelecionadas}
                     somenteLeitura={demanda.status === "Concluída"}
@@ -219,7 +234,7 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   <span>Marque ao menos uma OS na aba OSs para concluir esta demanda.</span>
                   {abaAtiva !== "oss" && (
-                    <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs text-destructive underline" onClick={() => setAbaAtiva("oss")}>
+                    <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs text-destructive underline" onClick={() => trocarAba("oss")}>
                       Ir para OSs
                     </Button>
                   )}

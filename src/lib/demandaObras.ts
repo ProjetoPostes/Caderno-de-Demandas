@@ -116,11 +116,25 @@ export interface DemandaConclusao {
 /** OSs elegíveis para a aba de seleção no modal (somente "Envio de carta" enviado "Por OS"). */
 export function ossSelecionaveisDemanda(demanda: DemandaConclusao): number[] {
   if (demanda.tipo_demanda !== "Envio de carta") return [];
+  return ossVinculadasDemanda(demanda);
+}
+
+/** Todas as OSs explícitas vinculadas à demanda, independente do tipo de demanda. */
+export function ossVinculadasDemanda(demanda: DemandaConclusao): number[] {
   const descricao = demanda.descricao ?? "";
   const daDescricao = extractNumosExplicitos(descricao);
   if (daDescricao.length > 0) return daDescricao;
   if (/\*{0,2}Obras? para tratativa:\*{0,2}/i.test(descricao)) return [];
   return demanda.num_os ? [demanda.num_os] : [];
+}
+
+/** Todas as obras vinculadas à demanda, sem repetição. */
+export function obrasVinculadasDemanda(demanda: DemandaConclusao): string[] {
+  const brutas = [
+    ...extractNumObras(demanda.descricao ?? ""),
+    ...(demanda.num_obra ? [String(demanda.num_obra)] : []),
+  ];
+  return Array.from(new Set(brutas.map((n) => normalizarNumeroObra(n)).filter(Boolean)));
 }
 
 /** Indica se a demanda deve exibir a aba de OSs e exigir ao menos 1 OS marcada ao concluir pelo modal. */

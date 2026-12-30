@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Loader2, Calendar, Clock, CheckCircle, GripVertical, Trash2 } from "lucide-react";
 import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type DestinoQuadro, type TomPrazo } from "@/lib/quadroDemandas";
-import { extractNumObras, ossSelecionaveisDemanda } from "@/lib/demandaObras";
+import { obrasVinculadasDemanda, ossSelecionaveisDemanda, ossVinculadasDemanda } from "@/lib/demandaObras";
 import { format, isToday, isTomorrow, isPast } from "date-fns";
 import type React from "react";
 import { ptBR } from "date-fns/locale";
@@ -35,6 +35,8 @@ const PRIORIDADE_COLORS: Record<string, "default" | "secondary" | "destructive" 
 export default function MinhasDemandasPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const highlightId = searchParams.get("highlight");
+  const demandaParamId = searchParams.get("demanda");
+  const abaParam: "detalhes" | "oss" = searchParams.get("aba") === "oss" ? "oss" : "detalhes";
   const { user } = useAuth();
   const { data: demandas, isLoading, updateDemanda, concluirDemanda } = useDemandas();
   const [filtroRapido, setFiltroRapido] = useState<"todas" | "hoje" | "atrasadas">("todas");
@@ -64,19 +66,26 @@ export default function MinhasDemandasPage() {
 
   // Auto-open highlighted demanda
   useEffect(() => {
-    if (highlightId && demandas.length > 0) {
-      const demandaToHighlight = demandas.find(d => d.id === highlightId);
+    const alvoId = highlightId || demandaParamId;
+    if (alvoId && demandas.length > 0) {
+      const demandaToHighlight = demandas.find(d => d.id === alvoId);
       if (demandaToHighlight) {
         setSelectedDemanda(demandaToHighlight);
         setDetailDialogOpen(true);
-        // Clear highlight from URL after 3 seconds
-        setTimeout(() => {
-          setHighlightedId(null);
-          setSearchParams({});
-        }, 3000);
+        if (highlightId) {
+          setTimeout(() => {
+            setHighlightedId(null);
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev);
+              next.delete("highlight");
+              next.set("demanda", highlightId);
+              return next;
+            }, { replace: true });
+          }, 3000);
+        }
       }
     }
-  }, [highlightId, demandas, setSearchParams]);
+  }, [highlightId, demandaParamId, demandas, setSearchParams]);
 
   // Filter demandas for current user
   const minhasDemandas = demandas.filter(d => d.operador_id === user?.id);
@@ -130,6 +139,34 @@ export default function MinhasDemandasPage() {
   const handleOpenDetail = (demanda: Demanda) => {
     setSelectedDemanda(demanda);
     setDetailDialogOpen(true);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("demanda", demanda.id);
+      next.delete("aba");
+      return next;
+    }, { replace: true });
+  };
+
+  const handleDetailOpenChange = (open: boolean) => {
+    setDetailDialogOpen(open);
+    if (!open) {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("demanda");
+        next.delete("aba");
+        return next;
+      }, { replace: true });
+    }
+  };
+
+  const handleAbaChange = (aba: "detalhes" | "oss") => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (selectedDemanda) next.set("demanda", selectedDemanda.id);
+      if (aba === "oss") next.set("aba", "oss");
+      else next.delete("aba");
+      return next;
+    }, { replace: true });
   };
 
   const tiposDisponiveis = Array.from(new Set(minhasDemandas.map(d => d.tipo_demanda).filter(Boolean))).sort();
@@ -162,8 +199,8 @@ export default function MinhasDemandasPage() {
     const isHighlighted = highlightedId === demanda.id;
     const arrastando = arrastandoId === demanda.id;
     const remetente = resolverRemetente(demanda.criado_por);
-    const obrasResumo = Array.from(new Set([...extractNumObras(demanda.descricao ?? ""), ...(demanda.num_obra ? [String(demanda.num_obra)] : [])]));
-    const ossResumo = ossSelecionaveisDemanda(demanda);
+    const obrasResumo = obrasVinculadasDemanda(demanda);
+    const ossResumo = ossVinculadasDemanda(demanda);
     const resumoAlvos = [
       obrasResumo.length === 1 ? `Obra ${obrasResumo[0]}` : obrasResumo.length > 1 ? `${obrasResumo.length} obras` : "",
       ossResumo.length === 1 ? `OS ${ossResumo[0]}` : ossResumo.length > 1 ? `${ossResumo.length} OSs` : demanda.num_os ? `OS ${demanda.num_os}` : "",
@@ -369,11 +406,13 @@ export default function MinhasDemandasPage() {
       {/* Detail Dialog */}
       <DemandaDetailDialog
         open={detailDialogOpen}
-        onOpenChange={setDetailDialogOpen}
+        onOpenChange={handleDetailOpenChange}
         demanda={demandas.find(d => d.id === selectedDemanda?.id) ?? selectedDemanda}
         onStatusChange={handleStatusChange}
         skipConfirmation
         remetente={selectedDemanda ? resolverRemetente(selectedDemanda.criado_por) : undefined}
+        abaInicial={abaParam}
+        onAbaChange={handleAbaChange}
       />
 
       {/* Confirmation Dialog */}

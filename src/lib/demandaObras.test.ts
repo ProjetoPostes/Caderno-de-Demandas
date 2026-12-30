@@ -7,7 +7,9 @@ import {
   extrairEdicaoDemanda,
   montarDescricaoDemanda,
   montarTituloDemanda,
+  obrasVinculadasDemanda,
   ossSelecionaveisDemanda,
+  ossVinculadasDemanda,
   parsearListaDemanda,
 } from "./demandaObras";
 
@@ -36,7 +38,20 @@ describe("ossSelecionaveisDemanda e exigeSelecaoOs", () => {
     for (const tipo_demanda of ["Análise", "Geração de OS espelho", "Atualização de orçamento"]) {
       const d = { tipo_demanda, tipo_carta: null, descricao: "**OSs para tratativa:**\n101, 202" };
       expect(exigeSelecaoOs(d)).toBe(false);
+      expect(ossVinculadasDemanda(d)).toEqual([101, 202]);
     }
+  });
+
+  test("lista obras vinculadas em qualquer tipo de demanda sem duplicidade e sem zeros à esquerda", () => {
+    const d = {
+      tipo_demanda: "Análise",
+      tipo_carta: null,
+      descricao: "**Obras para tratativa:**\n00652600263, 652600452",
+      num_obra: "652600263",
+    };
+    expect(obrasVinculadasDemanda(d)).toEqual(["652600263", "652600452"]);
+    expect(ossVinculadasDemanda(d)).toEqual([]);
+    expect(exigeSelecaoOs(d)).toBe(false);
   });
 });
 
