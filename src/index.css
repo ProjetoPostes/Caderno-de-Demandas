@@ -211,37 +211,63 @@ All colors MUST be HSL.
 
   .oceano {
     color-scheme: light;
-    --muted-foreground: 200 30% 35%;
-    --success-foreground: var(--readable-dark);
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
     --destructive: 0 72% 48%;
-    --primary: 211.23 58.40% 24.51%;
-    --primary-foreground: 205.71 63.64% 97.84%;
-    --secondary: 205.81 38.59% 43%;
-    --secondary-foreground: 205.71 63.64% 97.84%;
-    --accent: 206.40 49.02% 80%;
-    --accent-foreground: 211.23 58.40% 24.51%;
-    --ring: var(--secondary);
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: var(--accent);
-    --sidebar-accent-foreground: var(--accent-foreground);
-    --sidebar-ring: var(--ring);
-    --chart-1: var(--primary);
-    --chart-2: var(--secondary);
-    --chart-3: var(--accent);
-    --chart-4: 169 45% 38%;
-    --chart-5: 23 85% 55%;
+    --destructive-foreground: 0 0% 100%;
     --theme-header: var(--card);
     --theme-header-foreground: var(--card-foreground);
     --theme-topbar: var(--background);
     --theme-topbar-foreground: var(--foreground);
+    --label-foreground: var(--foreground);
+    --background: 27.6923 68.4211% 96.2745%;
+    --foreground: 206 63% 17%;
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --primary: 193.5484 46.7337% 60.9804%;
+    --primary-foreground: var(--foreground);
+    --secondary: 18.1188 100.0000% 60.3922%;
+    --secondary-foreground: var(--foreground);
+    --muted: 195 36% 93%;
+    --muted-foreground: 198 19% 36%;
+    --accent: 192.0000 39.2157% 80.0000%;
+    --accent-foreground: var(--foreground);
+    --success: 169 45% 32%;
+    --success-foreground: 0 0% 100%;
+    --border: 196 35% 85%;
+    --input: 196 35% 85%;
+    --ring: 194 47% 52%;
+    --surface-sidebar-base: 203 52% 21%;
+    --sidebar: var(--surface-sidebar-base);
+    --sidebar-background: var(--sidebar);
+    --sidebar-foreground: 196 44% 95%;
+    --sidebar-primary: var(--secondary);
+    --sidebar-primary-foreground: var(--foreground);
+    --sidebar-accent: var(--primary);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: 203 40% 28%;
+    --sidebar-ring: var(--secondary);
+    --sidebar-soft: 196 35% 78%;
+    --chart-1: var(--primary);
+    --chart-2: var(--secondary);
+    --chart-3: var(--accent);
+    --chart-4: var(--sidebar);
+    --chart-5: 28 72% 70%;
     --theme-table-header: var(--muted);
     --theme-table-header-foreground: var(--foreground);
-    --theme-row-hover: var(--accent);
+    --table-head-foreground: var(--foreground);
+    --theme-row-hover: 192 45% 91%;
     --theme-complement: var(--secondary);
-    --theme-complement-foreground: var(--secondary-foreground);
-    --theme-highlight: var(--accent);
-    --theme-highlight-foreground: var(--accent-foreground);
+    --theme-complement-foreground: var(--foreground);
+    --theme-highlight: var(--primary);
+    --theme-highlight-foreground: var(--foreground);
+    --theme-support: var(--secondary);
+    --theme-support-foreground: var(--foreground);
+    --theme-soft: var(--accent);
+    --theme-soft-foreground: var(--foreground);
+    --theme-pending-surface: 28 72% 93%;
+    --theme-active-surface: 192 40% 94%;
+    --theme-done-surface: 169 35% 94%;
   }
 
   
@@ -252,117 +278,66 @@ All colors MUST be HSL.
 
 
 .botanico {
-  color-scheme: light;
-
-  /* Identidade principal */
-  --background: 80 33.33% 95.88%;             /* #F7F8F1 */
-  --foreground: 156 35% 15.29%;               /* #19352C */
-
-  /* Cards */
-  --card: 0 0% 100%;
-  --card-foreground: 156 35% 15.29%;
-
-  /* Menus e popovers */
-  --popover: 80 33.33% 98%;
-  --popover-foreground: 156 35% 15.29%;
-
-  /* Verde principal */
-  --primary: 158.57 86.15% 25.49%;             /* #087653 */
-  --primary-foreground: 0 0% 100%;
-
-  /* Verde secundário */
-  --secondary: 135 25% 90%;                    /* #DCEBE1 */
-  --secondary-foreground: 158.57 60% 20%;
-
-  /* Superfícies discretas */
-  --muted: 100 20% 92%;
-  --muted-foreground: 155 12% 39%;
-
-  /* Verde-sálvia */
-  --accent: 101 22% 75%;                       /* #B8CDAF */
-  --accent-foreground: 156 35% 15%;
-
-  /* Estados */
-  --destructive: 0 65% 48%;
-  --destructive-foreground: 0 0% 100%;
-
-  --success: 151 45% 35%;
-  --success-foreground: 0 0% 100%;
-
-  /* Bordas e campos */
-  --border: 120 15% 90%;                       /* #E1E8DF */
-  --input: 120 15% 87%;
-  --ring: 158.57 86.15% 25.49%;
-
-  /* Sidebar */
-  --surface-sidebar-base: 160 85% 16.7%;       /* #064B3B */
-  --sidebar: 160 85% 16.7%;
-  --sidebar-background: 160 85% 16.7%;
-  --sidebar-foreground: 0 0% 96%;
-
-  --sidebar-primary: 145 35% 75%;
-  --sidebar-primary-foreground: 160 85% 13%;
-
-  --sidebar-accent: 160 65% 23%;
-  --sidebar-accent-foreground: 0 0% 100%;
-
-  --sidebar-border: 160 45% 25%;
-  --sidebar-ring: 145 35% 75%;
-
-  /* Gráficos */
-  --chart-1: 158.57 86.15% 25.49%;             /* Esmeralda */
-  --chart-2: 101 22% 60%;                      /* Sálvia */
-  --chart-3: 183 35% 42%;                      /* Verde-azulado */
-  --chart-4: 35 55% 62%;                       /* Dourado suave */
-  --chart-5: 156 25% 35%;                      /* Verde profundo */
-
-  /* Cabeçalhos */
-  --theme-header: var(--card);
-  --theme-header-foreground: var(--card-foreground);
-
-  /* Barra superior */
-  --theme-topbar: var(--background);
-  --theme-topbar-foreground: var(--foreground);
-
-  /* Tabelas */
-  --table-head-foreground: 156 35% 20%;
-  --label-foreground: var(--foreground);
-
-  --theme-table-header: 135 25% 93%;
-  --theme-table-header-foreground: 156 35% 15%;
-
-  --theme-row-hover: 135 25% 96%;
-
-  /* Complementos e destaques */
-  --theme-complement: 158.57 60% 35%;
-  --theme-complement-foreground: 0 0% 100%;
-
-  --theme-highlight: 145 35% 75%;
-  --theme-highlight-foreground: 160 85% 13%;
-
-  /* Sombras suaves com tonalidade verde */
-  --shadow-2xs: 0 1px 3px 0px hsl(160 30% 10% / 0.03);
-  --shadow-xs: 0 1px 3px 0px hsl(160 30% 10% / 0.04);
-
-  --shadow-sm:
-    0 2px 5px 0px hsl(160 30% 10% / 0.05),
-    0 1px 2px -1px hsl(160 30% 10% / 0.04);
-
-  --shadow:
-    0 3px 8px 0px hsl(160 30% 10% / 0.06);
-
-  --shadow-md:
-    0 4px 10px 0px hsl(160 30% 10% / 0.07);
-
-  --shadow-lg:
-    0 10px 20px -5px hsl(160 30% 10% / 0.09);
-
-  --shadow-xl:
-    0 20px 30px -8px hsl(160 30% 10% / 0.11);
-
-  --shadow-2xl:
-    0 25px 50px -12px hsl(160 30% 10% / 0.14);
-}
+    color-scheme: light;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --theme-header: var(--card);
+    --theme-header-foreground: var(--card-foreground);
+    --theme-topbar: 108.0000 24.5902% 96%;
+    --theme-topbar-foreground: var(--foreground);
+    --label-foreground: var(--foreground);
+    --background: 40 25% 97%;
+    --foreground: 155.0000 35.2941% 14%;
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --primary: 18.2609 51.1111% 55.8824%;
+    --primary-foreground: 0 0% 8%;
+    --secondary: 34.5133 71.9745% 69.2157%;
+    --secondary-foreground: var(--foreground);
+    --muted: 108.0000 24.5902% 94%;
+    --muted-foreground: 155 18% 34%;
+    --accent: 34.5133 71.9745% 87%;
+    --accent-foreground: var(--foreground);
+    --success: 152.4590 34.8571% 34.3137%;
+    --success-foreground: 0 0% 100%;
+    --border: 108.0000 24.5902% 83%;
+    --input: var(--border);
+    --ring: var(--primary);
+    --surface-sidebar-base: 155.0000 35.2941% 20.0000%;
+    --sidebar: var(--surface-sidebar-base);
+    --sidebar-background: var(--sidebar);
+    --sidebar-foreground: 0 0% 96%;
+    --sidebar-primary: 34.5133 71.9745% 69.2157%;
+    --sidebar-primary-foreground: var(--foreground);
+    --sidebar-accent: 18.2609 51.1111% 55.8824%;
+    --sidebar-accent-foreground: var(--primary-foreground);
+    --sidebar-border: 155.0000 35.2941% 33%;
+    --sidebar-ring: 34.5133 71.9745% 69.2157%;
+    --sidebar-soft: 155 22% 78%;
+    --chart-1: 18.2609 51.1111% 55.8824%;
+    --chart-2: 34.5133 71.9745% 69.2157%;
+    --chart-3: 152.4590 34.8571% 34.3137%;
+    --chart-4: 108.0000 24.5902% 88.0392%;
+    --chart-5: var(--sidebar);
+    --theme-table-header: 108.0000 24.5902% 88.0392%;
+    --theme-table-header-foreground: var(--foreground);
+    --table-head-foreground: var(--foreground);
+    --theme-row-hover: 34.5133 71.9745% 94%;
+    --theme-complement: 152.4590 34.8571% 34.3137%;
+    --theme-complement-foreground: 0 0% 100%;
+    --theme-highlight: 34.5133 71.9745% 69.2157%;
+    --theme-highlight-foreground: var(--foreground);
+    --theme-support: 34.5133 71.9745% 69.2157%;
+    --theme-support-foreground: var(--foreground);
+    --theme-soft: 108.0000 24.5902% 88.0392%;
+    --theme-soft-foreground: var(--foreground);
+    --theme-pending-surface: 34.5133 71.9745% 91%;
+    --theme-active-surface: 18.2609 51.1111% 95%;
+    --theme-done-surface: 108.0000 24.5902% 92%;
+    --theme-card-surface: 108.0000 24.5902% 97%;
+  }
 
   .artico {
     color-scheme: light;
@@ -698,3 +673,51 @@ All colors MUST be HSL.
   .artico tbody tr[data-state="selected"] { background: hsl(var(--data-selected)); }
 }
 
+
+/* Approved multicolor palettes, isolated from other themes and manual overrides. */
+:is(.oceano, .botanico):not([data-custom-sidebar]) [data-sidebar="sidebar"] :is(.text-muted-foreground, [data-sidebar="group-label"]) {
+  color: hsl(var(--sidebar-soft));
+}
+.botanico:not([data-custom-header]) [data-slot="app-header"] {
+  background: hsl(var(--theme-topbar));
+  color: hsl(var(--theme-topbar-foreground));
+  border-bottom: 3px solid hsl(var(--theme-support));
+}
+.botanico:not([data-custom-cards]) .grid > [data-slot="card"] {
+  background: hsl(var(--theme-card-surface));
+}
+:is(.oceano, .botanico) [data-slot="card"] { border-top-width: 3px; }
+.botanico [data-slot="card"] { border-top-color: hsl(var(--success)); }
+.botanico .grid > [data-slot="card"]:nth-child(3n + 2) { border-top-color: hsl(var(--primary)); }
+.botanico .grid > [data-slot="card"]:nth-child(3n) { border-top-color: hsl(var(--theme-support)); }
+:is(.oceano, .botanico) thead { background: hsl(var(--theme-table-header)); }
+:is(.oceano, .botanico) [data-demand-summary] { border-top: 3px solid hsl(var(--theme-complement)); }
+:is(.oceano, .botanico):not([data-custom-cards]) [data-demand-summary]:nth-child(3n + 1) { background: hsl(var(--theme-done-surface)); }
+:is(.oceano, .botanico):not([data-custom-cards]) [data-demand-summary]:nth-child(3n + 2) { background: hsl(var(--theme-pending-surface)); border-top-color: hsl(var(--theme-support)); }
+:is(.oceano, .botanico):not([data-custom-cards]) [data-demand-summary]:nth-child(3n) { background: hsl(var(--theme-active-surface)); border-top-color: hsl(var(--primary)); }
+:is(.oceano, .botanico) section[aria-label="Pendente"] { background: hsl(var(--theme-pending-surface)); border-top: 4px solid hsl(var(--theme-support)); }
+:is(.oceano, .botanico) section[aria-label="Em Andamento"] { background: hsl(var(--theme-active-surface)); border-top: 4px solid hsl(var(--primary)); }
+:is(.oceano, .botanico) section[aria-label="Concluída"] { background: hsl(var(--theme-done-surface)); border-top: 4px solid hsl(var(--theme-complement)); }
+:is(.oceano, .botanico) [aria-label="Demandas Pendente"] > div { border-left: 3px solid hsl(var(--theme-support)); }
+:is(.oceano, .botanico) [aria-label="Demandas Em Andamento"] > div { border-left: 3px solid hsl(var(--primary)); }
+:is(.oceano, .botanico) [aria-label="Demandas Concluída"] > div { border-left: 3px solid hsl(var(--theme-complement)); }
+/* Display-only status accents: pending, active and completed stay distinct. */
+:is(.oceano, .botanico) [data-badge-label*="aberta" i],
+:is(.oceano, .botanico) [data-badge-label*="andamento" i],
+:is(.oceano, .botanico) [data-badge-label*="análise" i] {
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent;
+}
+:is(.oceano, .botanico) [data-badge-label*="pendente" i],
+:is(.oceano, .botanico) [data-badge-label*="ajust" i] {
+  background: hsl(var(--theme-support)); color: hsl(var(--theme-support-foreground)); border-color: transparent;
+}
+:is(.oceano, .botanico) [data-badge-label*="conclu" i],
+:is(.oceano, .botanico) [data-badge-label="validada" i],
+:is(.oceano, .botanico) [data-badge-label*="aprovad" i] {
+  background: hsl(var(--theme-soft)); color: hsl(var(--theme-soft-foreground)); border-color: transparent;
+}
+.oceano [data-badge-label*="aberta" i],
+.oceano [data-badge-label*="andamento" i],
+.oceano [data-badge-label*="análise" i] {
+  background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground));
+}

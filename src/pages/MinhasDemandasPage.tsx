@@ -277,7 +277,7 @@ export default function MinhasDemandasPage() {
       <div ref={areaRef} className="space-y-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {kpis.map((k) => (
-            <div key={k.titulo} className="rounded-2xl border bg-card p-4 shadow-sm">
+            <div key={k.titulo} data-demand-summary className="rounded-2xl border bg-card p-4 shadow-sm">
               <p className="text-xs text-muted-foreground">{k.titulo}</p>
               <p className={cn("text-2xl font-bold", k.cor)}>{k.valor}</p>
             </div>

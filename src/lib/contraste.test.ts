@@ -20,7 +20,7 @@ describe("Contraste WCAG AA", () => {
     expect(contraste([255, 255, 255], [0, 0, 0])).toBe(21);
     expect(contraste([128, 128, 128], [128, 128, 128])).toBe(1);
   });
-  for (const theme of ["holst", "oceano", "floresta", "lavanda"]) {
+  for (const theme of ["holst", "oceano", "botanico", "floresta", "lavanda"]) {
     const values = { ...tokens(":root"), ...tokens(`.${theme}`) };
     const pairs = [
       ["background", "foreground"], ["card", "card-foreground"], ["card", "muted-foreground"],
@@ -45,6 +45,18 @@ describe("Contraste WCAG AA", () => {
       expect(contraste(background, foreground)).toBeGreaterThanOrEqual(4.5);
     }
   });
+  for (const theme of ["oceano", "botanico"]) {
+    const values = { ...tokens(":root"), ...tokens(`.${theme}`) };
+    for (const [background, foreground] of [
+      ["theme-support", "theme-support-foreground"], ["theme-soft", "theme-soft-foreground"],
+      ["theme-pending-surface", "foreground"], ["theme-active-surface", "foreground"],
+      ["theme-done-surface", "foreground"], ["sidebar", "sidebar-soft"],
+    ]) {
+      test(`${theme}: ${foreground} sobre ${background} ≥ 4.5:1`, () => {
+        expect(contraste(rgbHsl(resolve(values, background)), rgbHsl(resolve(values, foreground)))).toBeGreaterThanOrEqual(CONTRASTE_TEXTO);
+      });
+    }
+  }
   test("Floresta: texto legível mesmo sobre o pixel mais claro da imagem", () => {
     const values = { ...tokens(":root"), ...tokens(".floresta") };
     const opacity = Number(values["sidebar-image-opacity"]);

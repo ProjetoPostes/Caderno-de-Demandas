@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Oceano e Botânico com paletas aprovadas, selos e colunas com cores distribuídas; contraste e Caderno, Obras e Minhas Demandas conferidos com dados fictícios, em computador e celular.
+
 - [x] Minhas Demandas: rolagem individual por coluna, área compacta de Canceladas e cancelamento nos detalhes com confirmação; 305 testes passaram e fluxo conferido no navegador com dados fictícios. Gravação autenticada real não exercitada por ausência de sessão.
 
 - [x] Nenhuma mensagem crua do banco aparece na tela: todos os avisos de erro passam por mensagemErroSegura (src/lib/mensagemErro.ts).
