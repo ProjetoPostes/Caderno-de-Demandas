@@ -6,14 +6,13 @@ import { useAvatarUrls } from "@/hooks/useAvatarUrl";
 import { extrairCaminhoAvatar } from "@/lib/avatarPerfil";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Loader2, Calendar, Clock, CheckCircle, GripVertical, Trash2 } from "lucide-react";
+import { Loader2, Calendar, Clock, CheckCircle, GripVertical, Trash2, AlertTriangle, ArrowUp, Minus, ArrowDown } from "lucide-react";
 import { COLUNAS_QUADRO, colunaDoStatus, novoStatusAoSoltar, rotuloPrazo, type DestinoQuadro, type TomPrazo } from "@/lib/quadroDemandas";
-import { obrasVinculadasDemanda, ossSelecionaveisDemanda, ossVinculadasDemanda } from "@/lib/demandaObras";
+import { limparSelecaoRetornoDemanda, obrasVinculadasDemanda, ossSelecionaveisDemanda, ossVinculadasDemanda } from "@/lib/demandaObras";
 import { format, isToday, isTomorrow, isPast } from "date-fns";
 import type React from "react";
 import { ptBR } from "date-fns/locale";
@@ -24,11 +23,27 @@ import { cn } from "@/lib/utils";
 const iniciais = (n: string) =>
   n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
 
-const PRIORIDADE_COLORS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  "Baixa": "outline",
-  "Normal": "secondary",
-  "Alta": "default",
-  "Urgente": "destructive",
+const PRIORIDADE_ESTILO: Record<string, { borda: string; selo: string; Icone: typeof AlertTriangle }> = {
+  Urgente: {
+    borda: "border-l-4 border-l-destructive",
+    selo: "bg-destructive text-destructive-foreground shadow-sm ring-1 ring-destructive/30",
+    Icone: AlertTriangle,
+  },
+  Alta: {
+    borda: "border-l-4 border-l-amber-500",
+    selo: "bg-amber-500 text-slate-950 shadow-sm ring-1 ring-amber-600/30",
+    Icone: ArrowUp,
+  },
+  Normal: {
+    borda: "border-l-4 border-l-primary/50",
+    selo: "border border-primary/30 bg-primary/15 text-primary",
+    Icone: Minus,
+  },
+  Baixa: {
+    borda: "border-l-4 border-l-muted-foreground/30",
+    selo: "border border-border bg-muted text-muted-foreground",
+    Icone: ArrowDown,
+  },
 };
 
 
@@ -128,8 +143,10 @@ export default function MinhasDemandasPage() {
       if (demanda) {
         concluirDemanda({ demanda, numosSelecionados });
       }
+      limparSelecaoRetornoDemanda(id);
     } else {
       updateDemanda({ id, status });
+      if (status === "Cancelada") limparSelecaoRetornoDemanda(id);
     }
     
     setConfirmOpen(false);
@@ -137,6 +154,7 @@ export default function MinhasDemandasPage() {
   };
 
   const handleOpenDetail = (demanda: Demanda) => {
+    limparSelecaoRetornoDemanda(demanda.id);
     setSelectedDemanda(demanda);
     setDetailDialogOpen(true);
     setSearchParams((prev) => {
@@ -150,6 +168,7 @@ export default function MinhasDemandasPage() {
   const handleDetailOpenChange = (open: boolean) => {
     setDetailDialogOpen(open);
     if (!open) {
+      if (selectedDemanda) limparSelecaoRetornoDemanda(selectedDemanda.id);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.delete("demanda");
@@ -199,6 +218,9 @@ export default function MinhasDemandasPage() {
     const isHighlighted = highlightedId === demanda.id;
     const arrastando = arrastandoId === demanda.id;
     const remetente = resolverRemetente(demanda.criado_por);
+    const prioridade = demanda.prioridade ?? "Normal";
+    const estiloPrioridade = PRIORIDADE_ESTILO[prioridade] ?? PRIORIDADE_ESTILO.Normal;
+    const IconePrioridade = estiloPrioridade.Icone;
     const obrasResumo = obrasVinculadasDemanda(demanda);
     const ossResumo = ossVinculadasDemanda(demanda);
     const resumoAlvos = [
@@ -215,6 +237,7 @@ export default function MinhasDemandasPage() {
         className={cn(
           "group flex min-h-[188px] cursor-grab flex-col active:cursor-grabbing rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-all hover:shadow-md",
           prazo?.tom === "atrasada" && "border-destructive/40",
+          estiloPrioridade.borda,
           arrastando && "opacity-40 rotate-1",
           isHighlighted && "ring-2 ring-primary ring-offset-2 animate-pulse"
         )}
@@ -222,14 +245,23 @@ export default function MinhasDemandasPage() {
         <div className="flex flex-1 items-start gap-2">
           <GripVertical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-muted-foreground" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{demanda.tipo_demanda}</span>
-              <Badge variant={PRIORIDADE_COLORS[demanda.prioridade ?? "Normal"]} className="rounded-full px-2 py-0 text-[11px]">
-                {demanda.prioridade ?? "Normal"}
-              </Badge>
-              {demanda.tipo_carta && (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{demanda.tipo_carta}</span>
-              )}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{demanda.tipo_demanda}</span>
+                {demanda.tipo_carta && (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{demanda.tipo_carta}</span>
+                )}
+              </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold tracking-wide",
+                  estiloPrioridade.selo,
+                )}
+                title={`Prioridade: ${prioridade}`}
+              >
+                <IconePrioridade className="h-3.5 w-3.5" />
+                {prioridade}
+              </span>
             </div>
             <p className="text-[15px] font-semibold leading-snug">{demanda.titulo}</p>
             {resumoAlvos && (

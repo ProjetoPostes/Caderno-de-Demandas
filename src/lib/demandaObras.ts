@@ -161,3 +161,68 @@ export function alvosConclusao(
   const todasOs = daDescricao.length > 0 ? daDescricao : demanda.num_os ? [demanda.num_os] : [];
   return { numos: Array.from(new Set(todasOs)), numObras: Array.from(new Set(numObras)) };
 }
+
+const CHAVE_SELECAO_RETORNO = "lpt_demanda_oss_selecionadas_retorno";
+
+function obterStorage(storage?: Storage | null): Storage | null {
+  if (storage !== undefined) return storage;
+  try {
+    return typeof sessionStorage !== "undefined" ? sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function lerMapaSelecao(storage: Storage | null): Record<string, number[]> {
+  if (!storage) return {};
+  try {
+    const bruto = storage.getItem(CHAVE_SELECAO_RETORNO);
+    if (!bruto) return {};
+    const parsed = JSON.parse(bruto);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Guarda temporariamente as OSs marcadas antes de sair da demanda para a análise. */
+export function salvarSelecaoRetornoDemanda(demandaId: string, selecionadas: number[], storage?: Storage | null): void {
+  const st = obterStorage(storage);
+  if (!st || !demandaId) return;
+  try {
+    const mapa = lerMapaSelecao(st);
+    mapa[demandaId] = Array.from(new Set(selecionadas.filter((n) => Number.isFinite(n))));
+    st.setItem(CHAVE_SELECAO_RETORNO, JSON.stringify(mapa));
+  } catch {
+    // ignora falha de armazenamento do navegador
+  }
+}
+
+/** Recupera as OSs marcadas ao retornar da análise; retorna null quando não há retorno salvo. */
+export function lerSelecaoRetornoDemanda(demandaId: string, validas: number[], storage?: Storage | null): number[] | null {
+  const st = obterStorage(storage);
+  if (!st || !demandaId) return null;
+  const mapa = lerMapaSelecao(st);
+  if (!(demandaId in mapa) || !Array.isArray(mapa[demandaId])) return null;
+  const permitidas = new Set(validas);
+  return Array.from(new Set(mapa[demandaId].filter((n) => permitidas.has(n))));
+}
+
+/** Limpa a seleção temporária ao fechar, abrir pelo quadro, concluir ou cancelar a demanda. */
+export function limparSelecaoRetornoDemanda(demandaId?: string, storage?: Storage | null): void {
+  const st = obterStorage(storage);
+  if (!st) return;
+  try {
+    if (!demandaId) {
+      st.removeItem(CHAVE_SELECAO_RETORNO);
+      return;
+    }
+    const mapa = lerMapaSelecao(st);
+    if (!(demandaId in mapa)) return;
+    delete mapa[demandaId];
+    if (Object.keys(mapa).length === 0) st.removeItem(CHAVE_SELECAO_RETORNO);
+    else st.setItem(CHAVE_SELECAO_RETORNO, JSON.stringify(mapa));
+  } catch {
+    // ignora falha de armazenamento do navegador
+  }
+}

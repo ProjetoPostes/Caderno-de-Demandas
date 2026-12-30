@@ -38,12 +38,18 @@ interface DemandaOsTabProps {
   selecionadas: number[];
   onChange: (proximas: number[]) => void;
   somenteLeitura?: boolean;
+  onAntesDeNavegar?: () => void;
 }
 
-export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionadas, onChange, somenteLeitura = false }: DemandaOsTabProps) {
+export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionadas, onChange, somenteLeitura = false, onAntesDeNavegar }: DemandaOsTabProps) {
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
   const [confirmacao, setConfirmacao] = useState<{ tipo: "unica"; numOs: number } | { tipo: "todas" } | null>(null);
+
+  const abrirRota = (rota: string) => {
+    onAntesDeNavegar?.();
+    navigate(rota);
+  };
 
   const chaveOs = useMemo(() => numos.join(","), [numos]);
   const chaveObras = useMemo(() => numObras.join(","), [numObras]);
@@ -219,7 +225,7 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
                       "flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 transition-colors",
                       obra.id_obra != null && "cursor-pointer hover:bg-muted/50",
                     )}
-                    onClick={() => { if (obra.id_obra != null) navigate(`/obras/${obra.id_obra}`); }}
+                    onClick={() => { if (obra.id_obra != null) abrirRota(`/obras/${obra.id_obra}`); }}
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
                       <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -233,7 +239,7 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
                       </div>
                     </div>
                     {obra.id_obra != null ? (
-                      <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 gap-1 text-xs" onClick={(e) => { e.stopPropagation(); navigate(`/obras/${obra.id_obra}`); }}>
+                      <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 gap-1 text-xs" onClick={(e) => { e.stopPropagation(); abrirRota(`/obras/${obra.id_obra}`); }}>
                         Analisar <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
                     ) : (
@@ -259,7 +265,7 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
                         !permitirSelecao && item.id_os != null && "cursor-pointer hover:bg-muted/50",
                         marcada ? "border-primary/40 bg-primary/5" : "border-border bg-card",
                       )}
-                      onClick={() => { if (!permitirSelecao && item.id_os != null) navigate(`/analise/${item.id_os}`); }}
+                      onClick={() => { if (!permitirSelecao && item.id_os != null) abrirRota(`/analise/${item.id_os}`); }}
                     >
                       <div className="flex min-w-0 items-start gap-3">
                         {permitirSelecao ? (
@@ -279,7 +285,7 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
                               <button
                                 type="button"
                                 className="text-left text-sm font-semibold hover:underline"
-                                onClick={(e) => { e.stopPropagation(); navigate(`/analise/${item.id_os}`); }}
+                                onClick={(e) => { e.stopPropagation(); abrirRota(`/analise/${item.id_os}`); }}
                               >
                                 OS {item.num_os}
                               </button>
@@ -291,7 +297,7 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
                                 <button
                                   type="button"
                                   title="Abrir validação da obra"
-                                  onClick={(e) => { e.stopPropagation(); navigate(`/obras/${item.id_obra}`); }}
+                                  onClick={(e) => { e.stopPropagation(); abrirRota(`/obras/${item.id_obra}`); }}
                                 >
                                   <Badge variant="outline" className="cursor-pointer text-[11px] font-normal hover:bg-muted">
                                     Obra {item.num_obra}
@@ -317,7 +323,7 @@ export function DemandaOsTab({ numos, numObras = [], permitirSelecao, selecionad
                           </Badge>
                         )}
                         {item.id_os != null ? (
-                          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 text-xs" onClick={(e) => { e.stopPropagation(); navigate(`/analise/${item.id_os}`); }}>
+                          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 text-xs" onClick={(e) => { e.stopPropagation(); abrirRota(`/analise/${item.id_os}`); }}>
                             Analisar <ExternalLink className="h-3.5 w-3.5" />
                           </Button>
                         ) : (

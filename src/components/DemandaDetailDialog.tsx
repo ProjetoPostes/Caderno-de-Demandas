@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -10,7 +10,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyableInput } from "@/components/CopyableInput";
 import { DemandaOsTab } from "@/components/DemandaOsTab";
 import { Demanda } from "@/types/database";
-import { exigeSelecaoOs, obrasVinculadasDemanda, ossVinculadasDemanda } from "@/lib/demandaObras";
+import {
+  exigeSelecaoOs,
+  lerSelecaoRetornoDemanda,
+  limparSelecaoRetornoDemanda,
+  obrasVinculadasDemanda,
+  ossVinculadasDemanda,
+  salvarSelecaoRetornoDemanda,
+} from "@/lib/demandaObras";
 import { format, isPast, isToday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Calendar, Clock, User, AlertTriangle, Trash2 } from "lucide-react";
@@ -54,13 +61,20 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
   const exigirSelecao = useMemo(() => (demanda ? exigeSelecaoOs(demanda) : false), [demanda]);
   const mostrarAbaItens = ossDaDemanda.length > 0 || obrasDaDemanda.length > 0;
   const [ossSelecionadas, setOssSelecionadas] = useState<number[]>([]);
+  const demandaAbertaIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open && demanda) {
-      setAbaAtiva(mostrarAbaItens ? abaInicial : "detalhes");
-      setOssSelecionadas(ossDaDemanda);
+    if (!open || !demanda) {
+      demandaAbertaIdRef.current = null;
+      return;
     }
-  }, [open, demanda?.id, ossDaDemanda, abaInicial, mostrarAbaItens]);
+    if (demandaAbertaIdRef.current !== demanda.id) {
+      demandaAbertaIdRef.current = demanda.id;
+      setAbaAtiva(mostrarAbaItens ? abaInicial : "detalhes");
+      const selecaoSalva = exigirSelecao ? lerSelecaoRetornoDemanda(demanda.id, ossDaDemanda) : null;
+      setOssSelecionadas(selecaoSalva ?? ossDaDemanda);
+    }
+  }, [open, demanda?.id, ossDaDemanda, abaInicial, mostrarAbaItens, exigirSelecao]);
 
   if (!demanda) return null;
 
@@ -105,10 +119,18 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
   const handleConfirmStatus = () => {
     if (pendingStatus) {
       const selecionadasParaEnviar = exigirSelecao && pendingStatus === "Concluída" ? ossSelecionadas : undefined;
+      if (pendingStatus === "Concluída" || pendingStatus === "Cancelada") {
+        limparSelecaoRetornoDemanda(demanda.id);
+      }
       onStatusChange(demanda.id, pendingStatus, selecionadasParaEnviar);
     }
     setConfirmOpen(false);
     setPendingStatus(null);
+  };
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) limparSelecaoRetornoDemanda(demanda.id);
+    onOpenChange(nextOpen);
   };
 
   const detalhesConteudo = (
@@ -163,7 +185,7 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-xl">
@@ -221,6 +243,9 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                     selecionadas={ossSelecionadas}
                     onChange={setOssSelecionadas}
                     somenteLeitura={demanda.status === "Concluída"}
+                    onAntesDeNavegar={() => {
+                      if (exigirSelecao) salvarSelecaoRetornoDemanda(demanda.id, ossSelecionadas);
+                    }}
                   />
                 </TabsContent>
               </Tabs>
@@ -261,7 +286,7 @@ export function DemandaDetailDialog({ open, onOpenChange, demanda, onStatusChang
                     Cancelar demanda
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
                   Fechar
                 </Button>
               </div>

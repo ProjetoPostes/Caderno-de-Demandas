@@ -5,12 +5,15 @@ import {
   extractNumObras,
   extractNumos,
   extrairEdicaoDemanda,
+  lerSelecaoRetornoDemanda,
+  limparSelecaoRetornoDemanda,
   montarDescricaoDemanda,
   montarTituloDemanda,
   obrasVinculadasDemanda,
   ossSelecionaveisDemanda,
   ossVinculadasDemanda,
   parsearListaDemanda,
+  salvarSelecaoRetornoDemanda,
 } from "./demandaObras";
 
 describe("extractNumObras", () => {
@@ -106,5 +109,33 @@ describe("parsearListaDemanda e montagem da demanda", () => {
       numos: [],
       numObras: ["652600263", "652600452"],
     });
+  });
+});
+
+describe("seleção de OSs preservada ao voltar da análise", () => {
+  const criarStorage = (): Storage => {
+    const dados = new Map<string, string>();
+    return {
+      get length() { return dados.size; },
+      clear: () => dados.clear(),
+      getItem: (k: string) => dados.get(k) ?? null,
+      key: (i: number) => Array.from(dados.keys())[i] ?? null,
+      removeItem: (k: string) => { dados.delete(k); },
+      setItem: (k: string, v: string) => { dados.set(k, v); },
+    };
+  };
+
+  test("restaura OSs desmarcadas (inclusive lista vazia) ao voltar e limpa ao fechar", () => {
+    const storage = criarStorage();
+    expect(lerSelecaoRetornoDemanda("d1", [101, 202, 303], storage)).toBeNull();
+
+    salvarSelecaoRetornoDemanda("d1", [202], storage);
+    expect(lerSelecaoRetornoDemanda("d1", [101, 202, 303], storage)).toEqual([202]);
+
+    salvarSelecaoRetornoDemanda("d1", [], storage);
+    expect(lerSelecaoRetornoDemanda("d1", [101, 202, 303], storage)).toEqual([]);
+
+    limparSelecaoRetornoDemanda("d1", storage);
+    expect(lerSelecaoRetornoDemanda("d1", [101, 202, 303], storage)).toBeNull();
   });
 });
